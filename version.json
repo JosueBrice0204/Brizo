@@ -1,4 +1,4 @@
 {
-  "version": "2.2.0",
-  "notes": "Pantalla de acceso con PIN personal, bloqueo de zoom móvil y actualización en 1 clic."
+  "version": "2.3.0",
+  "notes": "Ajuste responsive en todas las secciones móviles: textos y menús bajan sin salirse de la pantalla."
 }

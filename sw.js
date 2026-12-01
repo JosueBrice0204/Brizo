@@ -1,5 +1,5 @@
 // Brizo Service Worker - Modo Offline, PWA y Actualización Automática
-const CACHE_NAME = 'brizo-cache-v4';
+const CACHE_NAME = 'brizo-cache-v5';
 const ASSETS = [
   './',
   './index.html',

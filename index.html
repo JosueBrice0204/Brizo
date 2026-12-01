@@ -451,8 +451,8 @@
                   El sistema emitirá una alerta y advertencia en vivo al llegar la hora indicada.
                 </div>
               </div>
-              <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="date" id="dailyDatePicker" class="form-input" style="width: auto;">
+              <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; max-width: 100%;">
+                <input type="date" id="dailyDatePicker" class="form-input" style="width: auto; max-width: 100%;">
                 <button id="btnOpenDailyTaskModal" class="btn btn-primary">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -467,7 +467,7 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">Cronograma Detallado del Día (<span id="dailySelectedDateText">Hoy</span>)</h3>
-              <div style="display: flex; gap: 8px;">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn btn-secondary btn-sm" id="btnFilterAllDaily">Todas</button>
                 <button class="btn btn-outline btn-sm" id="btnFilterPendingDaily">Pendientes</button>
                 <button class="btn btn-outline btn-sm" id="btnFilterDoneDaily">Completadas</button>
@@ -570,7 +570,7 @@
                 <h2 class="card-title">Organizador de Universidad & Bloques de Estudio</h2>
                 <div class="card-subtitle">Organiza tus asignaturas, bloques de horarios por día de la semana, trabajos y exámenes</div>
               </div>
-              <div style="display: flex; gap: 10px;">
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; max-width: 100%;">
                 <button id="btnOpenSubjectModal" class="btn btn-secondary">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10"></circle>
@@ -693,7 +693,7 @@
                   </h2>
                   <div class="card-subtitle">Medición precisa y sesiones de estudio</div>
                 </div>
-                <div style="display: flex; gap: 6px;">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                   <button id="btnModeStopwatch" class="btn btn-secondary btn-sm">Cronómetro</button>
                   <button id="btnModeTimer" class="btn btn-outline btn-sm">Pomodoro (25m)</button>
                 </div>
@@ -701,10 +701,10 @@
 
               <div class="digital-display" id="stopwatchDisplay">00:00.00</div>
 
-              <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 16px;">
-                <button id="btnStopwatchStart" class="btn btn-success" style="min-width: 110px;">Iniciar</button>
-                <button id="btnStopwatchLap" class="btn btn-secondary" style="min-width: 90px;" disabled>Vuelta</button>
-                <button id="btnStopwatchReset" class="btn btn-danger" style="min-width: 90px;">Reiniciar</button>
+              <div class="tools-controls-row" style="display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+                <button id="btnStopwatchStart" class="btn btn-success" style="min-width: 100px;">Iniciar</button>
+                <button id="btnStopwatchLap" class="btn btn-secondary" style="min-width: 85px;" disabled>Vuelta</button>
+                <button id="btnStopwatchReset" class="btn btn-danger" style="min-width: 85px;">Reiniciar</button>
               </div>
 
               <!-- Lista de Vueltas -->

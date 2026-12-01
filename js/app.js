@@ -774,8 +774,8 @@ function renderDashboard() {
       dashUniTasks.innerHTML = pendingTasks.map(task => {
         const subj = state.subjects.find(s => s.id === task.subjectId);
         return `
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border);">
-            <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);">
+            <div style="min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere;">
               <div style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(task.title)}</div>
               <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
                 <span style="color: ${subj ? subj.color : '#60a5fa'}; font-weight: 600;">${subj ? escapeHtml(subj.name) : 'Universidad'}</span>
@@ -979,8 +979,8 @@ function renderSelectedCalendarDayTasks() {
   let html = '';
   tasks.forEach(t => {
     html += `
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere;">
           <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTaskCompleted('${t.id}')">
           <span style="font-size: 0.88rem; ${t.completed ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(t.title)}</span>
         </div>
@@ -991,8 +991,8 @@ function renderSelectedCalendarDayTasks() {
 
   uniTasks.forEach(u => {
     html += `
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere;">
           <span class="badge badge-accent">Universidad</span>
           <span style="font-size: 0.88rem;">${escapeHtml(u.title)}</span>
         </div>
@@ -1135,18 +1135,18 @@ function renderStudySection() {
         const subj = state.subjects.find(s => s.id === task.subjectId);
         const isDone = task.status === 'completado';
         return `
-          <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere;">
               <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleUniTaskDone('${task.id}')">
-              <div>
+              <div style="min-width: 0; flex: 1;">
                 <div style="font-weight: 600; font-size: 0.95rem; ${isDone ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(task.title)}</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                   <span class="subject-pill" style="background: ${subj ? subj.color : '#3b82f6'};">${subj ? escapeHtml(subj.name) : 'Materia'}</span>
                   <span>• Fecha límite: ${task.dueDate} (${formatTime12h(task.dueTime)})</span>
                 </div>
               </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
               <span class="badge ${task.type === 'examen' ? 'badge-danger' : 'badge-warning'}">${task.type}</span>
               <button class="btn btn-outline btn-sm btn-icon" onclick="deleteUniTask('${task.id}')" title="Eliminar">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1168,10 +1168,10 @@ function renderStudySection() {
       subjectsEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.88rem; padding: 12px 0;">No has agregado materias aún.</div>`;
     } else {
       subjectsEl.innerHTML = state.subjects.map(s => `
-        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span class="subject-color-dot" style="background: ${s.color};"></span>
-            <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px;">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere;">
+            <span class="subject-color-dot" style="background: ${s.color}; flex-shrink: 0;"></span>
+            <div style="min-width: 0; flex: 1;">
               <div style="font-weight: 700; font-size: 0.92rem;">${escapeHtml(s.name)}</div>
               <div style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(s.prof || 'Sin detalles')}</div>
             </div>
@@ -2069,7 +2069,7 @@ function setupMobileFeatures() {
 // ====================================================================
 // DETECTOR DE ACTUALIZACIONES (1 CLIC SIN PERDER DATOS)
 // ====================================================================
-const BRIZO_APP_VERSION = '2.2.0';
+const BRIZO_APP_VERSION = '2.3.0';
 
 function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
   const banner = document.getElementById('updateBanner');
