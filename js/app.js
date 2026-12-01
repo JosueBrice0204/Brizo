@@ -375,10 +375,27 @@ const MONTHS_NAMES = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
 
-// --- MOTOR EN TIEMPO REAL: RELOJ Y ADVERTENCIAS AUTOMÁTICAS ---
+// --- MOTOR EN TIEMPO REAL: RELOJ DEL DISPOSITIVO Y ADVERTENCIAS AUTOMÁTICAS ---
 let activeAlertTask = null;
+let lastRenderedDateISO = null;
+
+function updateConnectionStatusUI() {
+  const chip = document.getElementById('connectionStatusChip');
+  if (!chip) return;
+  if (navigator.onLine) {
+    chip.className = 'connection-status-chip online';
+    chip.textContent = '🟢 En línea';
+  } else {
+    chip.className = 'connection-status-chip offline';
+    chip.textContent = '📴 Sin conexión (Hora del tlf)';
+  }
+}
 
 function startLiveEngine() {
+  lastRenderedDateISO = getTodayISOString();
+  updateConnectionStatusUI();
+  window.addEventListener('online', updateConnectionStatusUI);
+  window.addEventListener('offline', updateConnectionStatusUI);
   updateLiveClockAndAlerts();
   setInterval(updateLiveClockAndAlerts, 1000);
 }
@@ -395,7 +412,7 @@ function updateLiveClockAndAlerts() {
     lastMinuteChecked = currentMinuteId;
   }
 
-  // Actualizar visual del reloj
+  // Actualizar visual del reloj con la hora local del teléfono/dispositivo
   const clockEl = document.getElementById('liveClockDisplay');
   const dateEl = document.getElementById('liveDateDisplay');
   
@@ -419,6 +436,14 @@ function updateLiveClockAndAlerts() {
   const currentTime24 = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const todayISO = getTodayISOString();
   const currentDayOfWeek = now.getDay();
+
+  // Cambio automático de día a medianoche sin necesitar internet
+  if (lastRenderedDateISO && todayISO !== lastRenderedDateISO) {
+    if (selectedDailyDate === lastRenderedDateISO) selectedDailyDate = todayISO;
+    if (selectedCalendarDay === lastRenderedDateISO) selectedCalendarDay = todayISO;
+    lastRenderedDateISO = todayISO;
+    renderAllViews();
+  }
 
   // 1. EVALUAR ALARMAS PROGRAMADAS
   state.alarms.forEach(alarm => {
@@ -1823,10 +1848,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.setAttribute('data-theme', 'dark');
     const label = document.getElementById('themeLabel');
     if (label) label.textContent = 'Modo Claro';
+    const dLabel = document.getElementById('drawerThemeLabel');
+    if (dLabel) dLabel.textContent = 'Claro';
   } else {
     document.documentElement.setAttribute('data-theme', 'light');
     const label = document.getElementById('themeLabel');
     if (label) label.textContent = 'Modo Oscuro';
+    const dLabel = document.getElementById('drawerThemeLabel');
+    if (dLabel) dLabel.textContent = 'Oscuro';
   }
 
   // Toggle de Tema
@@ -1840,6 +1869,8 @@ document.addEventListener('DOMContentLoaded', () => {
       saveState();
       const label = document.getElementById('themeLabel');
       if (label) label.textContent = next === 'light' ? 'Modo Oscuro' : 'Modo Claro';
+      const drawerLabel = document.getElementById('drawerThemeLabel');
+      if (drawerLabel) drawerLabel.textContent = next === 'light' ? 'Oscuro' : 'Claro';
     });
   }
 
@@ -1962,52 +1993,92 @@ function setupMobileFeatures() {
   const btnMobileNavToggle = document.getElementById('btnMobileNavToggle');
   const btnCloseMobileNav = document.getElementById('btnCloseMobileNav');
   const mobileDropdownNav = document.getElementById('mobileDropdownNav');
+  const mobileDrawerBackdrop = document.getElementById('mobileDrawerBackdrop');
   const btnDownloadApk = document.getElementById('btnDownloadApk');
   const modalDownloadApk = document.getElementById('modalDownloadApk');
   const btnPwaInstallPrompt = document.getElementById('btnPwaInstallPrompt');
+  const btnCopyGithubQrUrl = document.getElementById('btnCopyGithubQrUrl');
+  const githubAppUrlBox = document.getElementById('githubAppUrlBox');
+  const btnDrawerThemeToggle = document.getElementById('btnDrawerThemeToggle');
+  const drawerProfileCard = document.getElementById('drawerProfileCard');
 
-  // Menú desplegable superior en móvil
+  const closeMobileDrawer = () => {
+    if (mobileDropdownNav) {
+      mobileDropdownNav.classList.remove('open');
+      mobileDropdownNav.setAttribute('aria-hidden', 'true');
+    }
+    if (mobileDrawerBackdrop) mobileDrawerBackdrop.classList.remove('open');
+    if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
+  };
+
+  const openMobileDrawer = () => {
+    if (mobileDropdownNav) {
+      mobileDropdownNav.classList.add('open');
+      mobileDropdownNav.setAttribute('aria-hidden', 'false');
+    }
+    if (mobileDrawerBackdrop) mobileDrawerBackdrop.classList.add('open');
+    if (btnMobileNavToggle) btnMobileNavToggle.classList.add('open');
+  };
+
+  // Menú lateral deslizable en móvil
   if (btnMobileNavToggle && mobileDropdownNav) {
     btnMobileNavToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isOpen = mobileDropdownNav.classList.toggle('open');
-      btnMobileNavToggle.classList.toggle('open', isOpen);
-    });
-  }
-
-  if (btnCloseMobileNav && mobileDropdownNav) {
-    btnCloseMobileNav.addEventListener('click', () => {
-      mobileDropdownNav.classList.remove('open');
-      if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
-    });
-  }
-
-  // Cerrar el menú al hacer clic fuera
-  document.addEventListener('click', (e) => {
-    if (mobileDropdownNav && mobileDropdownNav.classList.contains('open')) {
-      if (!mobileDropdownNav.contains(e.target) && !btnMobileNavToggle.contains(e.target)) {
-        mobileDropdownNav.classList.remove('open');
-        if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
+      if (mobileDropdownNav.classList.contains('open')) {
+        closeMobileDrawer();
+      } else {
+        openMobileDrawer();
       }
-    }
-  });
+    });
+  }
 
-  // Enlaces de la barra desplegable superior
+  if (btnCloseMobileNav) {
+    btnCloseMobileNav.addEventListener('click', closeMobileDrawer);
+  }
+
+  if (mobileDrawerBackdrop) {
+    mobileDrawerBackdrop.addEventListener('click', closeMobileDrawer);
+  }
+
+  // Enlaces del menú lateral deslizable
   document.querySelectorAll('.mobile-dropdown-link').forEach(link => {
     link.addEventListener('click', () => {
       const tabId = link.dataset.tab;
       navigateToTab(tabId);
-      if (mobileDropdownNav) mobileDropdownNav.classList.remove('open');
-      if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
+      closeMobileDrawer();
     });
   });
 
-  // Botón Descargar APK
+  // Botón Instalar App & Código QR
   if (btnDownloadApk && modalDownloadApk) {
     btnDownloadApk.addEventListener('click', () => {
-      if (mobileDropdownNav) mobileDropdownNav.classList.remove('open');
-      if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
+      closeMobileDrawer();
       modalDownloadApk.classList.add('show');
+    });
+  }
+
+  // Copiar enlace de Google Chrome desde el modal QR
+  if (btnCopyGithubQrUrl && githubAppUrlBox) {
+    btnCopyGithubQrUrl.addEventListener('click', () => {
+      navigator.clipboard.writeText(githubAppUrlBox.textContent.trim()).then(() => {
+        showToast('¡Enlace de Google Chrome copiado!');
+      });
+    });
+  }
+
+  // Toggle de tema desde el menú lateral móvil
+  if (btnDrawerThemeToggle) {
+    btnDrawerThemeToggle.addEventListener('click', () => {
+      const themeBtn = document.getElementById('themeToggleBtn');
+      if (themeBtn) themeBtn.click();
+    });
+  }
+
+  // Tarjeta de perfil -> abrir ajuste de PIN
+  if (drawerProfileCard) {
+    drawerProfileCard.addEventListener('click', () => {
+      const btnPin = document.getElementById('btnMobileChangePin');
+      if (btnPin) btnPin.click();
     });
   }
 
@@ -2067,9 +2138,22 @@ function setupMobileFeatures() {
 }
 
 // ====================================================================
-// DETECTOR DE ACTUALIZACIONES (1 CLIC SIN PERDER DATOS)
+// DETECTOR Y AUTO-APLICACIÓN DE ACTUALIZACIONES AL CONECTAR A INTERNET
 // ====================================================================
-const BRIZO_APP_VERSION = '2.3.0';
+const BRIZO_APP_VERSION = '2.5.0';
+
+function compareSemver(remoteVer, localVer) {
+  const r = String(remoteVer || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+  const l = String(localVer || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(r.length, l.length);
+  for (let i = 0; i < len; i++) {
+    const rv = r[i] || 0;
+    const lv = l[i] || 0;
+    if (rv > lv) return 1;
+    if (rv < lv) return -1;
+  }
+  return 0;
+}
 
 function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
   const banner = document.getElementById('updateBanner');
@@ -2081,6 +2165,9 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
   let swRegistration = null;
   let waitingWorker = null;
   let reloading = false;
+  let updatingNow = false;
+
+  const isUserEditingModal = () => !!document.querySelector('.modal-backdrop.show');
 
   const showUpdatePrompt = (customNotes) => {
     if (!banner) return;
@@ -2090,7 +2177,12 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
     banner.style.display = 'flex';
   };
 
-  const applyPendingUpdate = async () => {
+  const applyPendingUpdate = async (targetVersion = '') => {
+    if (updatingNow || reloading) return;
+    updatingNow = true;
+    if (targetVersion) {
+      sessionStorage.setItem('brizo_auto_updated_to', targetVersion);
+    }
     if (btnApply) {
       btnApply.disabled = true;
       btnApply.textContent = 'Actualizando...';
@@ -2111,11 +2203,23 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
         reloading = true;
         window.location.reload();
       }
-    }, 350);
+    }, 450);
+  };
+
+  const triggerAutoOrBannerUpdate = (targetVersion, customNotes) => {
+    const marker = targetVersion || 'sw-ready';
+    const alreadyTried = sessionStorage.getItem('brizo_auto_updated_to') === marker;
+
+    if (!isUserEditingModal() && !alreadyTried) {
+      showToast(`🔄 Actualizando Brizo${targetVersion ? ' a v' + targetVersion : ''}...`);
+      setTimeout(() => applyPendingUpdate(marker), 900);
+    } else {
+      showUpdatePrompt(customNotes);
+    }
   };
 
   if (btnApply) {
-    btnApply.addEventListener('click', applyPendingUpdate);
+    btnApply.addEventListener('click', () => applyPendingUpdate('manual'));
   }
 
   if (btnDismiss && banner) {
@@ -2126,7 +2230,7 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
 
   const checkVersionSignal = async (manual = false) => {
     if (!navigator.onLine) {
-      if (manual) showToast('Sin conexión a internet para buscar actualizaciones.');
+      if (manual) showToast('Sin conexión: Brizo funciona completo usando la hora de tu teléfono.');
       return;
     }
     try {
@@ -2136,16 +2240,19 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Version endpoint unavailable');
       const data = await res.json();
-      if (data && data.version && data.version !== BRIZO_APP_VERSION) {
-        showUpdatePrompt(data.notes || `Versión ${data.version} lista. Toca Actualizar para aplicarla.`);
+      if (data && data.version && compareSemver(data.version, BRIZO_APP_VERSION) > 0) {
+        triggerAutoOrBannerUpdate(
+          data.version,
+          data.notes || `Versión ${data.version} lista. Toca Actualizar para aplicarla.`
+        );
       } else if (waitingWorker) {
-        showUpdatePrompt('Nueva versión lista en segundo plano. Toca Actualizar.');
+        triggerAutoOrBannerUpdate('', 'Nueva versión lista en segundo plano. Toca Actualizar.');
       } else if (manual) {
         showToast(`Ya tienes la última versión (v${BRIZO_APP_VERSION})`);
       }
     } catch (err) {
       if (waitingWorker) {
-        showUpdatePrompt('Nueva versión lista. Toca Actualizar.');
+        triggerAutoOrBannerUpdate('', 'Nueva versión lista. Toca Actualizar.');
       } else if (manual) {
         showToast('No se pudo conectar al servidor de actualización.');
       }
@@ -2155,6 +2262,7 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
   if (btnCheckUpdate) {
     btnCheckUpdate.addEventListener('click', () => {
       if (mobileDropdownNav) mobileDropdownNav.classList.remove('open');
+      const bdp = document.getElementById('mobileDrawerBackdrop'); if (bdp) bdp.classList.remove('open');
       if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
       checkVersionSignal(true);
     });
@@ -2162,7 +2270,7 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!reloading) {
+      if (!reloading && updatingNow) {
         reloading = true;
         window.location.reload();
       }
@@ -2174,7 +2282,7 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
 
         if (reg.waiting) {
           waitingWorker = reg.waiting;
-          showUpdatePrompt();
+          checkVersionSignal(false);
         }
 
         reg.addEventListener('updatefound', () => {
@@ -2183,7 +2291,7 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
               waitingWorker = newWorker;
-              showUpdatePrompt();
+              triggerAutoOrBannerUpdate('', 'Nueva versión descargada. Toca Actualizar.');
             }
           });
         });
@@ -2195,7 +2303,9 @@ function setupUpdateChecker(mobileDropdownNav, btnMobileNavToggle) {
     });
   }
 
-  window.addEventListener('online', () => checkVersionSignal(false));
+  window.addEventListener('online', () => {
+    setTimeout(() => checkVersionSignal(false), 1200);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkVersionSignal(false);
@@ -2342,6 +2452,7 @@ function setupPinLock() {
 
   const openChangePinModal = () => {
     if (mobileDropdownNav) mobileDropdownNav.classList.remove('open');
+    const bdp = document.getElementById('mobileDrawerBackdrop'); if (bdp) bdp.classList.remove('open');
     if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
     if (modalChangePin) {
       if (formChangePin) formChangePin.reset();
@@ -2355,6 +2466,7 @@ function setupPinLock() {
   if (btnMobileLockApp) {
     btnMobileLockApp.addEventListener('click', () => {
       if (mobileDropdownNav) mobileDropdownNav.classList.remove('open');
+      const bdp = document.getElementById('mobileDrawerBackdrop'); if (bdp) bdp.classList.remove('open');
       if (btnMobileNavToggle) btnMobileNavToggle.classList.remove('open');
       lockApp();
     });

@@ -315,7 +315,9 @@ body {
   display: none;
 }
 
-.mobile-dropdown-nav {
+.mobile-dropdown-nav,
+.mobile-drawer,
+.mobile-drawer-backdrop {
   display: none;
 }
 
@@ -329,7 +331,31 @@ body {
 .top-live-clock {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.connection-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.connection-status-chip.online {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.connection-status-chip.offline {
+  background: rgba(245, 158, 11, 0.14);
+  color: #B45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .live-time-chip {
@@ -1714,7 +1740,13 @@ input:checked + .slider:before {
   }
 
   .top-header-secondary-row .top-live-clock {
-    gap: 0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .connection-status-chip {
+    font-size: 0.7rem;
+    padding: 3px 8px;
   }
 
   .top-header-secondary-row .live-time-chip {
@@ -1747,148 +1779,237 @@ input:checked + .slider:before {
   }
 
   /* ==========================================================================
-     BARRA DESPLEGABLE SUPERIOR (MÓVIL)
+     MENÚ LATERAL DESLIZABLE (DRAWER MODERNO ESTILO KRECE)
      ========================================================================== */
-  .mobile-dropdown-nav {
+  .mobile-drawer-backdrop {
     display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #FFFFFF;
-    border-bottom: 3px solid #0F1E36;
-    box-shadow: 0 14px 28px rgba(15, 30, 54, 0.18);
-    padding: 16px;
-    z-index: 110;
-    animation: slideDownNav 0.2s ease-out forwards;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 15, 28, 0.62);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 900;
   }
 
-  .mobile-dropdown-nav.open {
+  .mobile-drawer-backdrop.open {
     display: block !important;
   }
 
-  @keyframes slideDownNav {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .mobile-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 84%;
+    max-width: 340px;
+    height: 100vh;
+    height: 100dvh;
+    background: #0F1E36;
+    color: #F9F6F0;
+    z-index: 950;
+    border-radius: 24px 0 0 24px;
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(105%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
   }
 
-  .mobile-dropdown-header {
+  .mobile-drawer.open {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .drawer-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
-    padding-bottom: 6px;
-    border-bottom: 1.5px solid #F2ECE1;
+    padding: 0 4px 14px;
   }
 
-  .mobile-dropdown-header span {
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    color: #627D98;
-  }
-
-  .mobile-dropdown-close-btn {
-    background: transparent;
-    border: none;
-    font-size: 1.4rem;
-    color: #0F1E36;
-    cursor: pointer;
+  .drawer-brand-logo {
+    font-size: 2.05rem;
+    font-weight: 900;
+    letter-spacing: -0.8px;
+    color: #38BDF8;
     line-height: 1;
-    padding: 0 4px;
   }
 
-  .mobile-dropdown-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .mobile-dropdown-link {
+  .drawer-close-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #CBD5E1;
+    font-size: 1.4rem;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    background: #F9F6F0;
-    border: 1.5px solid transparent;
-    border-radius: 10px;
-    padding: 10px 14px;
-    text-align: left;
+    justify-content: center;
     cursor: pointer;
-    transition: all 0.18s ease;
+    line-height: 1;
   }
 
-  .mobile-dropdown-link:active,
-  .mobile-dropdown-link:hover {
-    background: #EBF8FF;
-    border-color: #0284C7;
-  }
-
-  .mobile-dropdown-link.active {
-    background: #0F1E36;
+  .drawer-close-btn:active {
+    background: rgba(56, 189, 248, 0.22);
     color: #FFFFFF;
-    border-color: #0F1E36;
   }
 
-  .mobile-dropdown-link.active strong {
-    color: #FFFFFF !important;
-  }
-
-  .mobile-dropdown-link.active small {
-    color: rgba(255, 255, 255, 0.7) !important;
-  }
-
-  .mobile-dropdown-link .link-icon {
-    font-size: 1.25rem;
+  .drawer-divider {
+    height: 1px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.14);
+    margin-bottom: 10px;
     flex-shrink: 0;
   }
 
-  .mobile-dropdown-link .link-info {
+  .drawer-scroll-list {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0 12px;
+  }
+
+  .drawer-scroll-list::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .drawer-scroll-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 99px;
+  }
+
+  .drawer-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 10px;
+    color: #F9F6F0;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .drawer-item svg {
+    width: 22px;
+    height: 22px;
+    color: #CBD5E1;
+    flex-shrink: 0;
+  }
+
+  .drawer-item:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .drawer-item.active {
+    background: rgba(56, 189, 248, 0.14);
+    color: #38BDF8;
+  }
+
+  .drawer-item.active svg {
+    color: #38BDF8;
+  }
+
+  .drawer-footer {
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .drawer-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: #FFFFFF;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .drawer-profile-card:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .drawer-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #1E355B;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    color: #FFFFFF;
+    font-size: 0.92rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .drawer-profile-info {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     line-height: 1.25;
   }
 
-  .mobile-dropdown-link strong {
-    font-size: 0.92rem;
-    color: #0F1E36;
+  .drawer-profile-info strong {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #FFFFFF;
   }
 
-  .mobile-dropdown-link small {
-    font-size: 0.76rem;
-    color: #627D98;
+  .drawer-profile-info small {
+    font-size: 0.78rem;
+    color: #94A3B8;
   }
 
-  .mobile-dropdown-footer {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1.5px solid #F2ECE1;
+  .drawer-chevron {
+    color: #94A3B8;
+    flex-shrink: 0;
   }
 
-  .btn-download-apk {
+  .drawer-bottom-actions {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    background: #0284C7;
-    color: #FFFFFF;
-    border: none;
-    border-radius: 10px;
-    padding: 12px;
-    font-size: 0.92rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    justify-content: space-between;
+    padding: 4px 6px 0;
   }
 
-  .btn-download-apk:active {
-    background: #0369a1;
+  .drawer-bottom-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    font-size: 0.94rem;
+    font-weight: 600;
+    padding: 8px 6px;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+
+  .drawer-bottom-btn:active {
+    color: #38BDF8;
+    background: rgba(255, 255, 255, 0.06);
   }
 
   .content-body {
