@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Brizo - Organizador del Tiempo, Calendario y Universidad</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0F1E36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233b82f6'><path d='M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7V7z'/></svg>">
+</head>
+<body>
+
+  <!-- ================= PANTALLA DE BLOQUEO POR PIN ================= -->
+  <div id="pinLockOverlay" class="pin-lock-overlay">
+    <div class="pin-lock-card">
+      <div class="pin-lock-icon">🔒</div>
+      <h2 class="pin-lock-title">Brizo Privado</h2>
+      <p class="pin-lock-subtitle">Ingresa tu PIN de 4 dígitos para acceder</p>
+
+      <div id="pinDots" class="pin-dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <div id="pinErrorMsg" class="pin-error-msg"></div>
+
+      <div class="pin-keypad">
+        <button type="button" class="pin-key" data-pin-key="1">1</button>
+        <button type="button" class="pin-key" data-pin-key="2">2</button>
+        <button type="button" class="pin-key" data-pin-key="3">3</button>
+        <button type="button" class="pin-key" data-pin-key="4">4</button>
+        <button type="button" class="pin-key" data-pin-key="5">5</button>
+        <button type="button" class="pin-key" data-pin-key="6">6</button>
+        <button type="button" class="pin-key" data-pin-key="7">7</button>
+        <button type="button" class="pin-key" data-pin-key="8">8</button>
+        <button type="button" class="pin-key" data-pin-key="9">9</button>
+        <button type="button" class="pin-key pin-key-action" id="pinClearBtn">Limpiar</button>
+        <button type="button" class="pin-key" data-pin-key="0">0</button>
+        <button type="button" class="pin-key pin-key-action" id="pinBackspaceBtn">⌫</button>
+      </div>
+
+      <label class="pin-remember-label">
+        <input type="checkbox" id="pinRememberCheck">
+        <span>Mantener desbloqueado en este dispositivo</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- ================= BARRA LATERAL ================= -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Brizo</div>
+          <div class="brand-tag">Gestión del Tiempo</div>
+        </div>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9"></rect>
+            <rect x="14" y="3" width="7" height="5"></rect>
+            <rect x="14" y="12" width="7" height="9"></rect>
+            <rect x="3" y="16" width="7" height="5"></rect>
+          </svg>
+          <span>Todo en Uno</span>
+        </li>
+        <li class="nav-item" data-tab="daily">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 14 14"></polyline>
+          </svg>
+          <span>Tareas Diarias (Horarios)</span>
+        </li>
+        <li class="nav-item" data-tab="calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Calendario</span>
+        </li>
+        <li class="nav-item" data-tab="study">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Estudio & Universidad</span>
+        </li>
+        <li class="nav-item" data-tab="tools">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>Alarmas & Cronómetro</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <button id="btnSidebarChangePin" class="sound-test-btn" style="margin-bottom: 8px;" title="Cambiar PIN de acceso">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Cambiar PIN</span>
+        </button>
+
+        <button id="btnSidebarMobile" class="sound-test-btn" style="margin-bottom: 8px; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;" title="Ver código QR para Celular">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span>Conectar Celular</span>
+        </button>
+
+        <button id="btnSoundTest" class="sound-test-btn" title="Probar sonido del sintetizador">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <span>Probar Alerta</span>
+        </button>
+
+        <button id="themeToggleBtn" class="theme-toggle-btn">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span id="themeLabel">Modo Claro</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= CONTENEDOR PRINCIPAL ================= -->
+    <main class="main-wrapper">
+      <!-- Encabezado en tiempo real con soporte responsivo y barra desplegable móvil -->
+      <header class="top-header">
+        <div class="top-header-inner">
+          <!-- Fila 1: Título corrido por encima y botón de menú desplegable para teléfono -->
+          <div class="top-header-primary-row">
+            <div class="top-header-left">
+              <h1 class="page-title" id="pageTitle">Resumen General</h1>
+            </div>
+            
+            <!-- Botón de Menú Desplegable Superior (Visible solo en Teléfono) -->
+            <button id="btnMobileNavToggle" class="mobile-nav-toggle-btn" aria-label="Abrir Menú de Navegación">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+              <span>Menú</span>
+              <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Fila 2: Hora en tiempo real, Nueva Tarea y Respaldo bien organizados -->
+          <div class="top-header-secondary-row">
+            <div class="top-live-clock">
+              <div class="live-time-chip">
+                <span class="live-dot"></span>
+                <span id="liveClockDisplay">00:00:00 AM</span>
+              </div>
+              <div id="liveDateDisplay" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;">
+                Cargando fecha...
+              </div>
+            </div>
+
+            <div class="top-actions">
+              <button id="btnOpenMobileModal" class="btn btn-outline btn-sm mobile-hidden-btn" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);" title="Usar en Celular">
+                📱 Celular
+              </button>
+              <button id="btnQuickAddTask" class="btn btn-primary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Nueva Tarea
+              </button>
+              <button id="btnExportData" class="btn btn-secondary btn-sm" title="Exportar Respaldo">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Respaldo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA DESPLEGABLE SUPERIOR (Solo móvil) -->
+        <nav id="mobileDropdownNav" class="mobile-dropdown-nav">
+          <div class="mobile-dropdown-header">
+            <span>SECCIONES DE BRIZO</span>
+            <button id="btnCloseMobileNav" class="mobile-dropdown-close-btn">&times;</button>
+          </div>
+          <div class="mobile-dropdown-grid">
+            <button class="mobile-dropdown-link active" data-tab="dashboard">
+              <span class="link-icon">📊</span>
+              <div class="link-info">
+                <strong>Resumen General</strong>
+                <small>Vista unificada "Todo en Uno"</small>
+              </div>
+            </button>
+            <button class="mobile-dropdown-link" data-tab="daily">
+              <span class="link-icon">⏱️</span>
+              <div class="link-info">
+                <strong>Tareas Diarias & Rutina</strong>
+                <small>Horarios y alarmas de rutina</small>
+              </div>
+            </button>
+            <button class="mobile-dropdown-link" data-tab="calendar">
+              <span class="link-icon">📅</span>
+              <div class="link-info">
+                <strong>Calendario</strong>
+                <small>Metas diarias, semanales y mensuales</small>
+              </div>
+            </button>
+            <button class="mobile-dropdown-link" data-tab="study">
+              <span class="link-icon">🎓</span>
+              <div class="link-info">
+                <strong>Estudios & Universidad</strong>
+                <small>Materias, horarios y evaluaciones</small>
+              </div>
+            </button>
+            <button class="mobile-dropdown-link" data-tab="tools">
+              <span class="link-icon">🔔</span>
+              <div class="link-info">
+                <strong>Alarmas & Cronómetro</strong>
+                <small>Pomodoro y alertas sonoras</small>
+              </div>
+            </button>
+          </div>
+
+          <div class="mobile-dropdown-footer" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px;">
+              <button id="btnMobileChangePin" class="btn-check-update" style="flex: 1;">
+                <span>🔑 Cambiar PIN</span>
+              </button>
+              <button id="btnMobileLockApp" class="btn-check-update" style="flex: 1;">
+                <span>🔒 Bloquear</span>
+              </button>
+            </div>
+            <button id="btnCheckUpdate" class="btn-check-update">
+              <span>🔄 Buscar actualización de la App</span>
+            </button>
+            <button id="btnDownloadApk" class="btn-download-apk">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>📲 Instalar App en Celular</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- CUERPO DE LAS SECCIONES -->
+      <div class="content-body">
+
+        <!-- ================= SECCIÓN 1: TODO EN UNO (DASHBOARD) ================= -->
+        <section id="tab-dashboard" class="tab-section active">
+          <div class="dashboard-hero">
+            <!-- Banner de actividad actual en vivo -->
+            <div class="current-status-banner">
+              <div>
+                <span class="status-badge-live">
+                  <span class="live-dot"></span>
+                  En este momento
+                </span>
+                <div class="current-task-name" id="dashCurrentTaskTitle">Sin actividad programada ahora</div>
+                <div class="current-task-time" id="dashCurrentTaskTime">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span>Horario libre o descanso</span>
+                </div>
+              </div>
+
+              <div class="next-task-preview" id="dashNextTaskPreview">
+                <span>Próxima actividad: <strong>Cargando...</strong></span>
+                <span class="badge badge-primary">Siguiente</span>
+              </div>
+            </div>
+
+            <!-- Estadísticas rápidas -->
+            <div class="dashboard-quick-stats">
+              <div class="stat-box">
+                <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 11 12 14 22 4"></polyline>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                  </svg>
+                </div>
+                <div class="stat-val" id="statCompletedToday">0/0</div>
+                <div class="stat-label">Tareas de Hoy</div>
+              </div>
+
+              <div class="stat-box">
+                <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: #c084fc;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  </svg>
+                </div>
+                <div class="stat-val" id="statPendingUni">0</div>
+                <div class="stat-label">Entregas Universidad</div>
+              </div>
+
+              <div class="stat-box">
+                <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+                <div class="stat-val" id="statWeeklyMonthly">0</div>
+                <div class="stat-label">Metas Sem./Mes</div>
+              </div>
+
+              <div class="stat-box">
+                <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                </div>
+                <div class="stat-val" id="statActiveAlarms">0</div>
+                <div class="stat-label">Alarmas Activas</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de Progreso del Día -->
+          <div class="progress-section card" style="padding: 16px 20px; margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 600; font-size: 0.95rem;">Progreso de la Rutina de Hoy</span>
+              <span id="dashProgressPercentage" style="font-weight: 700; color: #3b82f6;">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="dashProgressBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Cuadrícula 2 columnas del resumen general -->
+          <div class="dashboard-grid">
+            <!-- Rutina del Día resumida -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 14 14"></polyline>
+                    </svg>
+                    Cronograma de Hoy
+                  </h2>
+                  <div class="card-subtitle">Tareas ordenadas cronológicamente con advertencias</div>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="navigateToTab('daily')">Ver Todo</button>
+              </div>
+
+              <div id="dashTodayTimeline" class="timeline-container">
+                <!-- Se llena dinámicamente con las tareas del día -->
+              </div>
+            </div>
+
+            <!-- Columna derecha: Bloques de Estudio y Próximas Metas -->
+            <div style="display: flex; flex-direction: column; gap: 24px;">
+              <!-- Bloques de Estudio de Hoy -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                      </svg>
+                      Bloques de Estudio Hoy
+                    </h2>
+                    <div class="card-subtitle">Horario universitario asignado para hoy</div>
+                  </div>
+                  <button class="btn btn-outline btn-sm" onclick="navigateToTab('study')">Ver Horario</button>
+                </div>
+                <div id="dashStudyBlocksToday">
+                  <!-- Se llena dinámicamente -->
+                </div>
+              </div>
+
+              <!-- Entregas y Trabajos de Universidad -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                      </svg>
+                      Trabajos & Exámenes Próximos
+                    </h2>
+                    <div class="card-subtitle">Pendientes universitarios</div>
+                  </div>
+                  <button class="btn btn-outline btn-sm" id="btnOpenUniTaskModal">+ Agregar</button>
+                </div>
+                <div id="dashUniTasksList">
+                  <!-- Se llena dinámicamente -->
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section-spacer"></div>
+        </section>
+
+        <!-- ================= SECCIÓN 2: TAREAS DIARIAS CON HORARIOS ================= -->
+        <section id="tab-daily" class="tab-section">
+          <div class="card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+              <div>
+                <h2 class="card-title">Organizador de Rutina & Tareas con Horario Específico</h2>
+                <div class="card-subtitle">
+                  Configura horarios exactos (ej. 06:00 a.m. Levantarse, 06:00 - 06:05 a.m. Poner la cama).
+                  El sistema emitirá una alerta y advertencia en vivo al llegar la hora indicada.
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="date" id="dailyDatePicker" class="form-input" style="width: auto;">
+                <button id="btnOpenDailyTaskModal" class="btn btn-primary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Agregar Tarea con Horario
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Cronograma Detallado del Día (<span id="dailySelectedDateText">Hoy</span>)</h3>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary btn-sm" id="btnFilterAllDaily">Todas</button>
+                <button class="btn btn-outline btn-sm" id="btnFilterPendingDaily">Pendientes</button>
+                <button class="btn btn-outline btn-sm" id="btnFilterDoneDaily">Completadas</button>
+              </div>
+            </div>
+
+            <div id="dailyFullTimeline" class="timeline-container">
+              <!-- Renderizado completo del día -->
+            </div>
+          </div>
+          <div class="section-spacer"></div>
+        </section>
+
+        <!-- ================= SECCIÓN 3: CALENDARIO (DIARIO, SEMANAL, MENSUAL) ================= -->
+        <section id="tab-calendar" class="tab-section">
+          <div class="calendar-wrapper">
+            <!-- Columna Calendario Mensual -->
+            <div class="card">
+              <div class="calendar-header-nav">
+                <button id="calPrevMonth" class="btn btn-secondary btn-icon" title="Mes anterior">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                <h2 id="calendarMonthTitle" class="calendar-month-title">Mes Año</h2>
+                <button id="calNextMonth" class="btn btn-secondary btn-icon" title="Mes siguiente">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="calendar-grid">
+                <div class="cal-day-header">Lun</div>
+                <div class="cal-day-header">Mar</div>
+                <div class="cal-day-header">Mié</div>
+                <div class="cal-day-header">Jue</div>
+                <div class="cal-day-header">Vie</div>
+                <div class="cal-day-header">Sáb</div>
+                <div class="cal-day-header">Dom</div>
+              </div>
+              <div id="calendarDaysGrid" class="calendar-grid" style="margin-top: 6px;">
+                <!-- Días inyectados dinámicamente -->
+              </div>
+            </div>
+
+            <!-- Columna Lateral del Calendario: Metas Semanales & Mensuales -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <!-- Detalle del día seleccionado -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title" id="calSelectedDayTitle">Tareas del Día Seleccionado</h3>
+                    <div class="card-subtitle" id="calSelectedDaySubtitle">Selecciona un día en el calendario</div>
+                  </div>
+                  <button id="btnCalAddDayTask" class="btn btn-primary btn-sm">+ Tarea</button>
+                </div>
+                <div id="calDayTasksList" style="max-height: 220px; overflow-y: auto;">
+                  <!-- Tareas del día -->
+                </div>
+              </div>
+
+              <!-- Tareas Semanales -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Tareas / Metas Semanales</h3>
+                    <div class="card-subtitle">Objetivos de esta semana</div>
+                  </div>
+                  <button id="btnOpenWeeklyModal" class="btn btn-outline btn-sm">+ Semanal</button>
+                </div>
+                <div id="calWeeklyList" class="goals-list">
+                  <!-- Tareas semanales -->
+                </div>
+              </div>
+
+              <!-- Tareas Mensuales -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Tareas / Metas Mensuales</h3>
+                    <div class="card-subtitle">Proyectos y objetivos del mes</div>
+                  </div>
+                  <button id="btnOpenMonthlyModal" class="btn btn-outline btn-sm">+ Mensual</button>
+                </div>
+                <div id="calMonthlyList" class="goals-list">
+                  <!-- Tareas mensuales -->
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section-spacer"></div>
+        </section>
+
+        <!-- ================= SECCIÓN 4: ESTUDIO & UNIVERSIDAD ================= -->
+        <section id="tab-study" class="tab-section">
+          <div class="card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+              <div>
+                <h2 class="card-title">Organizador de Universidad & Bloques de Estudio</h2>
+                <div class="card-subtitle">Organiza tus asignaturas, bloques de horarios por día de la semana, trabajos y exámenes</div>
+              </div>
+              <div style="display: flex; gap: 10px;">
+                <button id="btnOpenSubjectModal" class="btn btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="16"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                  </svg>
+                  Gestionar Materias
+                </button>
+                <button id="btnOpenStudyBlockModal" class="btn btn-primary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Nuevo Bloque Horario
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Horario Semanal de Estudio (Completamente Adaptativo y Visual) -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h3 class="card-title">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  Horario de Estudio Semanal
+                </h3>
+                <div class="card-subtitle">Vista completa organizada por días y bloques sin cortes</div>
+              </div>
+
+              <!-- Selector de Días Rápido -->
+              <div class="study-day-filter-bar" id="studyDayFilterBar">
+                <button class="study-day-pill active" data-day="all">Semana Completa</button>
+                <button class="study-day-pill" data-day="1">Lun</button>
+                <button class="study-day-pill" data-day="2">Mar</button>
+                <button class="study-day-pill" data-day="3">Mié</button>
+                <button class="study-day-pill" data-day="4">Jue</button>
+                <button class="study-day-pill" data-day="5">Vie</button>
+                <button class="study-day-pill" data-day="6">Sáb</button>
+                <button class="study-day-pill" data-day="0">Dom</button>
+              </div>
+            </div>
+
+            <!-- Contenedor de la Parrilla Adaptativa -->
+            <div id="studyWeeklyTimetable" class="study-timetable-adaptive-grid">
+              <!-- Inyectado dinámicamente con diseño 100% responsive -->
+            </div>
+          </div>
+
+          <!-- Trabajos, Tareas y Exámenes de la Universidad -->
+          <div class="study-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Trabajos, Proyectos & Ensayos Universitarios</h3>
+                  <div class="card-subtitle">Entregas con fecha y materia asignada</div>
+                </div>
+                <button id="btnOpenUniTaskModal2" class="btn btn-primary btn-sm">+ Nuevo Trabajo</button>
+              </div>
+              <div id="studyUniTasksFullList" style="display: flex; flex-direction: column; gap: 10px;">
+                <!-- Lista de trabajos -->
+              </div>
+            </div>
+
+            <!-- Materias registradas -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Mis Materias & Asignaturas</h3>
+                  <div class="card-subtitle">Códigos de color y créditos</div>
+                </div>
+                <button id="btnOpenSubjectModal2" class="btn btn-outline btn-sm">+ Materia</button>
+              </div>
+              <div id="studySubjectsList" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Lista de asignaturas -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECCIÓN 5: ALARMAS & CRONÓMETRO ================= -->
+        <section id="tab-tools" class="tab-section">
+          <div class="tools-grid">
+            <!-- Panel de Alarmas -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    Alarmas Inteligentes
+                  </h2>
+                  <div class="card-subtitle">Sonarán puntualmente con advertencia sonora y visual</div>
+                </div>
+                <button id="btnOpenAlarmModal" class="btn btn-primary btn-sm">+ Nueva Alarma</button>
+              </div>
+
+              <div id="alarmsList">
+                <!-- Se llena dinámicamente -->
+              </div>
+            </div>
+
+            <!-- Panel de Cronómetro & Pomodoro -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Cronómetro & Pomodoro de Enfoque
+                  </h2>
+                  <div class="card-subtitle">Medición precisa y sesiones de estudio</div>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button id="btnModeStopwatch" class="btn btn-secondary btn-sm">Cronómetro</button>
+                  <button id="btnModeTimer" class="btn btn-outline btn-sm">Pomodoro (25m)</button>
+                </div>
+              </div>
+
+              <div class="digital-display" id="stopwatchDisplay">00:00.00</div>
+
+              <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 16px;">
+                <button id="btnStopwatchStart" class="btn btn-success" style="min-width: 110px;">Iniciar</button>
+                <button id="btnStopwatchLap" class="btn btn-secondary" style="min-width: 90px;" disabled>Vuelta</button>
+                <button id="btnStopwatchReset" class="btn btn-danger" style="min-width: 90px;">Reiniciar</button>
+              </div>
+
+              <!-- Lista de Vueltas -->
+              <div class="laps-container" id="lapsContainer" style="display: none;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">
+                  Registro de Vueltas (Laps)
+                </div>
+                <div id="lapsList"></div>
+              </div>
+            </div>
+          </div>
+          <div class="section-spacer"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= ADVERTENCIA EMERGENTE EN TIEMPO REAL ================= -->
+  <!-- Suena y se muestra cuando la hora del sistema coincide con la tarea o alarma -->
+  <div id="alarmAlertOverlay" class="alarm-alert-overlay">
+    <div class="alert-header">
+      <div class="alert-bell-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="alert-title-text" id="alertBannerTitle">¡ATENCIÓN: ES MOMENTO DE ACTUAR!</div>
+        <div style="font-size: 0.8rem; color: #cbd5e1;">Advertencia de horario programado</div>
+      </div>
+    </div>
+    
+    <div class="alert-message" id="alertBannerTask">Poner la cama</div>
+    <div class="alert-time-badge" id="alertBannerTime">Programado: 6:00 a.m. - 6:05 a.m.</div>
+    
+    <div class="alert-actions">
+      <button id="btnAlertComplete" class="btn btn-success" style="flex: 1;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        Marcar Realizado
+      </button>
+      <button id="btnAlertSnooze" class="btn btn-secondary">Posponer 5 min</button>
+      <button id="btnAlertDismiss" class="btn btn-outline" style="color: white; border-color: rgba(255,255,255,0.3);">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ================= MODALES ================= -->
+
+  <!-- MODAL: NUEVA TAREA DIARIA CON HORARIO -->
+  <div id="modalDailyTask" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Programar Tarea con Horario</h3>
+        <button class="modal-close-btn" data-close-modal="modalDailyTask">&times;</button>
+      </div>
+      <form id="formDailyTask">
+        <div class="form-group">
+          <label class="form-label">Actividad o Tarea *</label>
+          <input type="text" id="taskTitleInput" class="form-input" placeholder="Ej: Levantarse, Poner la cama, Desayunar" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Hora Inicio *</label>
+            <input type="time" id="taskStartTimeInput" class="form-input" required value="06:00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora Fin (Opcional)</label>
+            <input type="time" id="taskEndTimeInput" class="form-input" value="06:05">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fecha</label>
+            <input type="date" id="taskDateInput" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categoría</label>
+            <select id="taskCategoryInput" class="form-select">
+              <option value="rutina">Rutina Diaria</option>
+              <option value="estudio">Estudio / Universidad</option>
+              <option value="salud">Salud / Ejercicio</option>
+              <option value="trabajo">Trabajo / Proyectos</option>
+              <option value="personal">Personal / Hogar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 10px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" id="taskNotifyCheckbox" checked>
+            <span>Emitir advertencia sonora y visual al iniciar</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; margin-top: 6px;">
+            <input type="checkbox" id="taskRepeatDailyCheckbox">
+            <span>Repetir diariamente (Rutina fija)</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalDailyTask">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Tarea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA TAREA SEMANAL / MENSUAL -->
+  <div id="modalGoal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalGoalTitle">Nueva Meta</h3>
+        <button class="modal-close-btn" data-close-modal="modalGoal">&times;</button>
+      </div>
+      <form id="formGoal">
+        <input type="hidden" id="goalTypeInput" value="weekly">
+        <div class="form-group">
+          <label class="form-label">Descripción de la Tarea / Meta *</label>
+          <input type="text" id="goalTitleInput" class="form-input" placeholder="Ej: Entregar informe final, Leer capítulos 1 al 4" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fecha Límite</label>
+            <input type="date" id="goalDateInput" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prioridad</label>
+            <select id="goalPriorityInput" class="form-select">
+              <option value="alta">Alta</option>
+              <option value="media" selected>Media</option>
+              <option value="baja">Baja</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalGoal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO TRABAJO / EXAMEN UNIVERSIDAD -->
+  <div id="modalUniTask" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Nuevo Trabajo o Examen Universitario</h3>
+        <button class="modal-close-btn" data-close-modal="modalUniTask">&times;</button>
+      </div>
+      <form id="formUniTask">
+        <div class="form-group">
+          <label class="form-label">Título del Trabajo / Examen *</label>
+          <input type="text" id="uniTaskTitleInput" class="form-input" placeholder="Ej: Proyecto Final de Programación, Ensayo de Filosofía" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Materia / Asignatura</label>
+            <select id="uniTaskSubjectSelect" class="form-select" required>
+              <!-- Dinámico según materias creadas -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo</label>
+            <select id="uniTaskTypeInput" class="form-select">
+              <option value="tarea">Tarea / Práctica</option>
+              <option value="proyecto">Proyecto / Trabajo</option>
+              <option value="examen">Examen / Parcial</option>
+              <option value="lectura">Lectura / Investigación</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fecha de Entrega *</label>
+            <input type="date" id="uniTaskDueDateInput" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora Límite</label>
+            <input type="time" id="uniTaskDueTimeInput" class="form-input" value="23:59">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalUniTask">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Pendiente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GESTIONAR MATERIAS -->
+  <div id="modalSubject" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Nueva Materia / Asignatura</h3>
+        <button class="modal-close-btn" data-close-modal="modalSubject">&times;</button>
+      </div>
+      <form id="formSubject">
+        <div class="form-group">
+          <label class="form-label">Nombre de la Materia *</label>
+          <input type="text" id="subjectNameInput" class="form-input" placeholder="Ej: Programación II, Cálculo Integral, Base de Datos" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Profesor / Aula</label>
+            <input type="text" id="subjectProfInput" class="form-input" placeholder="Ej: Aula 204 / Dr. Pérez">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Color Identificador</label>
+            <input type="color" id="subjectColorInput" class="form-input" value="#3b82f6" style="height: 42px; padding: 4px;">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalSubject">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Materia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO BLOQUE HORARIO DE ESTUDIO -->
+  <div id="modalStudyBlock" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Nuevo Bloque de Horario Semanal</h3>
+        <button class="modal-close-btn" data-close-modal="modalStudyBlock">&times;</button>
+      </div>
+      <form id="formStudyBlock">
+        <div class="form-group">
+          <label class="form-label">Materia Asignada *</label>
+          <select id="blockSubjectSelect" class="form-select" required>
+            <!-- Inyectado dinámicamente -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Día de la Semana *</label>
+          <select id="blockDaySelect" class="form-select" required>
+            <option value="1">Lunes</option>
+            <option value="2">Martes</option>
+            <option value="3">Miércoles</option>
+            <option value="4">Jueves</option>
+            <option value="5">Viernes</option>
+            <option value="6">Sábado</option>
+            <option value="0">Domingo</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Hora Inicio *</label>
+            <input type="time" id="blockStartTimeInput" class="form-input" required value="08:00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora Fin *</label>
+            <input type="time" id="blockEndTimeInput" class="form-input" required value="10:00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ubicación / Notas</label>
+          <input type="text" id="blockNotesInput" class="form-input" placeholder="Ej: Laboratorio 3 / Repaso de ejercicios">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalStudyBlock">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Bloque</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA ALARMA -->
+  <div id="modalAlarm" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Configurar Nueva Alarma</h3>
+        <button class="modal-close-btn" data-close-modal="modalAlarm">&times;</button>
+      </div>
+      <form id="formAlarm">
+        <div class="form-group">
+          <label class="form-label">Hora de la Alarma *</label>
+          <input type="time" id="alarmTimeInput" class="form-input" style="font-size: 1.5rem; text-align: center;" required value="07:00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Etiqueta o Nombre</label>
+          <input type="text" id="alarmLabelInput" class="form-input" placeholder="Ej: Despertarse, Tomar medicamento, Clase">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Días de repetición</label>
+          <div style="display: flex; gap: 6px; justify-content: space-between; margin-top: 4px;">
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="1" checked> Lun</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="2" checked> Mar</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="3" checked> Mié</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="4" checked> Jue</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="5" checked> Vie</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="6"> Sáb</label>
+            <label class="day-check"><input type="checkbox" name="alarmDay" value="0"> Dom</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalAlarm">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Alarma</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONECTAR DESDE EL CELULAR / QR -->
+  <div id="modalMobileConnect" class="modal-backdrop">
+    <div class="modal-content" style="text-align: center;">
+      <div class="modal-header">
+        <h3 class="modal-title">📲 Usar Brizo en tu Teléfono</h3>
+        <button class="modal-close-btn" data-close-modal="modalMobileConnect">&times;</button>
+      </div>
+      <div>
+        <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 12px;">
+          Para usar Brizo en tu celular y sincronizar tus tareas en tiempo real:
+        </p>
+        <ol style="text-align: left; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px; padding-left: 20px;">
+          <li style="margin-bottom: 6px;">Ejecuta el archivo <strong>Iniciar Brizo Python.bat</strong> en tu computadora.</li>
+          <li style="margin-bottom: 6px;">Asegúrate de que tu celular esté conectado a la <strong>misma red Wi-Fi</strong> que esta computadora.</li>
+          <li style="margin-bottom: 6px;">Abre la cámara de tu celular y escanea el código QR que se muestra abajo, o escribe la dirección en el navegador de tu teléfono.</li>
+        </ol>
+
+        <div class="qr-card-container">
+          <div id="qrCodeContainer" style="display: flex; justify-content: center; align-items: center; padding: 10px; background: #ffffff; border-radius: 12px;">
+            <svg width="220" height="220" viewBox="0 0 31 31" style="display:block; margin:auto; background:#ffffff; border-radius:8px;" xmlns="http://www.w3.org/2000/svg">
+              <rect width="31" height="31" fill="#ffffff"/>
+              <path d="M3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM6,3H7V4H6zM7,3H8V4H7zM8,3H9V4H8zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM13,3H14V4H13zM16,3H17V4H16zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM24,3H25V4H24zM25,3H26V4H25zM26,3H27V4H26zM27,3H28V4H27zM3,4H4V5H3zM9,4H10V5H9zM14,4H15V5H14zM16,4H17V5H16zM18,4H19V5H18zM19,4H20V5H19zM21,4H22V5H21zM27,4H28V5H27zM3,5H4V6H3zM5,5H6V6H5zM6,5H7V6H6zM7,5H8V6H7zM9,5H10V6H9zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM21,5H22V6H21zM23,5H24V6H23zM24,5H25V6H24zM25,5H26V6H25zM27,5H28V6H27zM3,6H4V7H3zM5,6H6V7H5zM6,6H7V7H6zM7,6H8V7H7zM9,6H10V7H9zM11,6H12V7H11zM13,6H14V7H13zM14,6H15V7H14zM15,6H16V7H15zM18,6H19V7H18zM21,6H22V7H21zM23,6H24V7H23zM24,6H25V7H24zM25,6H26V7H25zM27,6H28V7H27zM3,7H4V8H3zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM14,7H15V8H14zM15,7H16V8H15zM16,7H17V8H16zM17,7H18V8H17zM18,7H19V8H18zM21,7H22V8H21zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM27,7H28V8H27zM3,8H4V9H3zM9,8H10V9H9zM11,8H12V9H11zM13,8H14V9H13zM15,8H16V9H15zM16,8H17V9H16zM17,8H18V9H17zM21,8H22V9H21zM27,8H28V9H27zM3,9H4V10H3zM4,9H5V10H4zM5,9H6V10H5zM6,9H7V10H6zM7,9H8V10H7zM8,9H9V10H8zM9,9H10V10H9zM11,9H12V10H11zM13,9H14V10H13zM15,9H16V10H15zM17,9H18V10H17zM19,9H20V10H19zM21,9H22V10H21zM22,9H23V10H22zM23,9H24V10H23zM24,9H25V10H24zM25,9H26V10H25zM26,9H27V10H26zM27,9H28V10H27zM11,10H12V11H11zM13,10H14V11H13zM18,10H19V11H18zM19,10H20V11H19zM3,11H4V12H3zM7,11H8V12H7zM9,11H10V12H9zM10,11H11V12H10zM11,11H12V12H11zM16,11H17V12H16zM17,11H18V12H17zM20,11H21V12H20zM21,11H22V12H21zM22,11H23V12H22zM23,11H24V12H23zM24,11H25V12H24zM27,11H28V12H27zM6,12H7V13H6zM7,12H8V13H7zM8,12H9V13H8zM11,12H12V13H11zM15,12H16V13H15zM16,12H17V13H16zM17,12H18V13H17zM19,12H20V13H19zM20,12H21V13H20zM21,12H22V13H21zM23,12H24V13H23zM24,12H25V13H24zM26,12H27V13H26zM3,13H4V14H3zM5,13H6V14H5zM6,13H7V14H6zM7,13H8V14H7zM9,13H10V14H9zM10,13H11V14H10zM11,13H12V14H11zM13,13H14V14H13zM14,13H15V14H14zM15,13H16V14H15zM19,13H20V14H19zM21,13H22V14H21zM23,13H24V14H23zM24,13H25V14H24zM25,13H26V14H25zM3,14H4V15H3zM5,14H6V15H5zM12,14H13V15H12zM14,14H15V15H14zM15,14H16V15H15zM18,14H19V15H18zM19,14H20V15H19zM21,14H22V15H21zM22,14H23V15H22zM25,14H26V15H25zM26,14H27V15H26zM4,15H5V16H4zM5,15H6V16H5zM6,15H7V16H6zM8,15H9V16H8zM9,15H10V16H9zM10,15H11V16H10zM11,15H12V16H11zM15,15H16V16H15zM16,15H17V16H16zM17,15H18V16H17zM18,15H19V16H18zM19,15H20V16H19zM22,15H23V16H22zM23,15H24V16H23zM24,15H25V16H24zM25,15H26V16H25zM26,15H27V16H26zM27,15H28V16H27zM3,16H4V17H3zM4,16H5V17H4zM7,16H8V17H7zM12,16H13V17H12zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM22,16H23V17H22zM23,16H24V17H23zM26,16H27V17H26zM5,17H6V18H5zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM9,17H10V18H9zM13,17H14V18H13zM20,17H21V18H20zM23,17H24V18H23zM24,17H25V18H24zM25,17H26V18H25zM5,18H6V19H5zM6,18H7V19H6zM7,18H8V19H7zM10,18H11V19H10zM12,18H13V19H12zM13,18H14V19H13zM15,18H16V19H15zM18,18H19V19H18zM24,18H25V19H24zM25,18H26V19H25zM26,18H27V19H26zM3,19H4V20H3zM4,19H5V20H4zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM14,19H15V20H14zM16,19H17V20H16zM17,19H18V20H17zM19,19H20V20H19zM20,19H21V20H20zM21,19H22V20H21zM22,19H23V20H22zM23,19H24V20H23zM25,19H26V20H25zM11,20H12V21H11zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM19,20H20V21H19zM23,20H24V21H23zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM6,21H7V22H6zM7,21H8V22H7zM8,21H9V22H8zM9,21H10V22H9zM11,21H12V22H11zM14,21H15V22H14zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM21,21H22V22H21zM23,21H24V22H23zM24,21H25V22H24zM25,21H26V22H25zM3,22H4V23H3zM9,22H10V23H9zM12,22H13V23H12zM13,22H14V23H13zM14,22H15V23H14zM16,22H17V23H16zM19,22H20V23H19zM23,22H24V23H23zM24,22H25V23H24zM26,22H27V23H26zM3,23H4V24H3zM5,23H6V24H5zM6,23H7V24H6zM7,23H8V24H7zM9,23H10V24H9zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM15,23H16V24H15zM16,23H17V24H16zM18,23H19V24H18zM19,23H20V24H19zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM23,23H24V24H23zM25,23H26V24H25zM26,23H27V24H26zM27,23H28V24H27zM3,24H4V25H3zM5,24H6V25H5zM6,24H7V25H6zM7,24H8V25H7zM9,24H10V25H9zM16,24H17V25H16zM17,24H18V25H17zM19,24H20V25H19zM24,24H25V25H24zM25,24H26V25H25zM27,24H28V25H27zM3,25H4V26H3zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM12,25H13V26H12zM13,25H14V26H13zM22,25H23V26H22zM23,25H24V26H23zM26,25H27V26H26zM3,26H4V27H3zM9,26H10V27H9zM15,26H16V27H15zM17,26H18V27H17zM18,26H19V27H18zM20,26H21V27H20zM22,26H23V27H22zM23,26H24V27H23zM26,26H27V27H26zM3,27H4V28H3zM4,27H5V28H4zM5,27H6V28H5zM6,27H7V28H6zM7,27H8V28H7zM8,27H9V28H8zM9,27H10V28H9zM11,27H12V28H11zM14,27H15V28H14zM16,27H17V28H16zM17,27H18V28H17zM18,27H19V28H18zM20,27H21V28H20zM21,27H22V28H21zM23,27H24V28H23zM25,27H26V28H25zM26,27H27V28H26zM27,27H28V28H27z" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/>
+            </svg>
+          </div>
+          <span style="font-size: 0.85rem; color: #0F1E36; font-weight: 700; margin-top: 8px;">📷 Apunta la cámara de tu celular a este código</span>
+        </div>
+
+        <div style="font-size: 0.88rem; font-weight: 700; color: #0F1E36; margin-top: 10px;">
+          O escribe esta dirección en tu celular:
+        </div>
+        <div id="mobileNetworkUrl" class="network-url-box">http://192.168.0.106:8000</div>
+        
+        <button id="btnCopyNetworkUrl" class="btn btn-secondary btn-sm" style="margin-top: 6px;">
+          📋 Copiar Enlace
+        </button>
+      </div>
+      <div class="modal-footer" style="justify-content: center; margin-top: 20px;">
+        <button type="button" class="btn btn-primary" data-close-modal="modalMobileConnect">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTALAR COMO APP EN CELULAR (PWA OFFLINE) -->
+  <div id="modalDownloadApk" class="modal-backdrop">
+    <div class="modal-content" style="text-align: center;">
+      <div class="modal-header">
+        <h3 class="modal-title">📲 Instalar Brizo en tu Celular</h3>
+        <button class="modal-close-btn" data-close-modal="modalDownloadApk">&times;</button>
+      </div>
+      <div>
+        <div style="background: #EBF8FF; border: 1.5px solid #0284C7; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+            <span style="font-size: 1.4rem;">⚡</span>
+            <strong style="color: #0F1E36; font-size: 1rem;">App Autónoma (Funciona Sin Internet)</strong>
+          </div>
+          <p style="font-size: 0.88rem; color: #1E293B; margin: 0; line-height: 1.4;">
+            Al instalarla desde este enlace seguro, Brizo se guarda en tu teléfono con icono propio, pantalla completa y actualizaciones en 1 clic.
+          </p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
+          <button id="btnPwaInstallPrompt" class="btn btn-primary" style="padding: 14px; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <span>⭐ Instalar Brizo en Android (1 Clic)</span>
+          </button>
+        </div>
+
+        <div style="text-align: left; background: #F9F6F0; border-radius: 10px; padding: 14px; font-size: 0.84rem; color: #627D98; border: 1px solid #CBD5E1;">
+          <strong style="color: #0F1E36; display: block; margin-bottom: 6px;">💡 Si no abre automático, haz esto en Chrome:</strong>
+          <ol style="margin: 0; padding-left: 18px; line-height: 1.5;">
+            <li>Toca los <strong>3 puntos verticales (⋮)</strong> arriba a la derecha.</li>
+            <li>Pulsa <strong>"Instalar aplicación"</strong> (o <em>"Agregar a la pantalla principal"</em>).</li>
+            <li>Confirma tocando <strong>Instalar</strong>. ¡Listo!</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: center; margin-top: 18px;">
+        <button type="button" class="btn btn-secondary" data-close-modal="modalDownloadApk">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR PARA TELÉFONOS (MÓVIL) -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-btn active" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="9"></rect>
+        <rect x="14" y="3" width="7" height="5"></rect>
+        <rect x="14" y="12" width="7" height="9"></rect>
+        <rect x="3" y="16" width="7" height="5"></rect>
+      </svg>
+      <span>Inicio</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="daily">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 14 14"></polyline>
+      </svg>
+      <span>Rutina</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+      <span>Calendario</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="study">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span>Estudios</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <span>Alarmas</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: CAMBIAR PIN DE SEGURIDAD -->
+  <div id="modalChangePin" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🔑 Cambiar PIN Personal</h3>
+        <button class="modal-close-btn" data-close-modal="modalChangePin">&times;</button>
+      </div>
+      <form id="formChangePin">
+        <div class="form-group">
+          <label class="form-label" for="currentPinInput">PIN Actual (4 dígitos)</label>
+          <input type="password" id="currentPinInput" class="form-input" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newPinInput">Nuevo PIN (4 dígitos)</label>
+          <input type="password" id="newPinInput" class="form-input" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmPinInput">Confirmar Nuevo PIN</label>
+          <input type="password" id="confirmPinInput" class="form-input" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalChangePin">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Nuevo PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BANNER DE ACTUALIZACIÓN EN 1 CLIC -->
+  <div id="updateBanner" class="update-banner" style="display: none;">
+    <div class="update-banner-content">
+      <span class="update-banner-icon">🔄</span>
+      <div class="update-banner-text">
+        <strong>¡Nueva actualización disponible!</strong>
+        <small id="updateBannerNotes">Toca Actualizar para aplicar las mejoras sin perder tus datos.</small>
+      </div>
+    </div>
+    <div class="update-banner-actions">
+      <button id="btnApplyUpdate" class="btn-update-now">Actualizar</button>
+      <button id="btnDismissUpdate" class="btn-update-later" title="Más tarde">&times;</button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICACIONES -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPT JS -->
+  <script src="js/app.js"></script>
+</body>
+</html>
