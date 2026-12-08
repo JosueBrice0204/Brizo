@@ -2508,3 +2508,77 @@ input:checked + .slider:before {
   height: 17px;
   accent-color: #0284C7;
 }
+
+
+/* ==========================================================================
+   PANEL DE CONFIGURACIÓN DEL TEMPORIZADOR (CUENTA REGRESIVA)
+   ========================================================================== */
+
+.countdown-config-panel {
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.countdown-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.countdown-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.countdown-field label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #0F1E36;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: center;
+}
+
+[data-theme="dark"] .countdown-field label {
+  color: var(--text-secondary);
+}
+
+.countdown-num-input {
+  text-align: center;
+  padding: 8px 6px !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.countdown-preset-btn {
+  background: #FFFFFF;
+  color: #0F1E36;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.countdown-preset-btn:hover,
+.countdown-preset-btn:active {
+  background: var(--electric);
+  color: #FFFFFF;
+  border-color: var(--electric);
+}
