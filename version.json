@@ -1,4 +1,4 @@
 {
-  "version": "2.6.0",
-  "notes": "Temporizador con cuenta regresiva personalizable y metas diarias/semanales/mensuales con fecha y hora."
+  "version": "2.7.0",
+  "notes": "Relojes persistentes en segundo plano, notificaciones PWA, calendario con estudios/eventos/cumpleaños y metas con selector de días, multi-fecha y cálculo automático."
 }

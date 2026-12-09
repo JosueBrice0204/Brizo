@@ -455,12 +455,15 @@
                 <div class="card-header">
                   <div>
                     <h3 class="card-title" id="calSelectedDayTitle">Tareas del Día Seleccionado</h3>
-                    <div class="card-subtitle" id="calSelectedDaySubtitle">Selecciona un día en el calendario</div>
+                    <div class="card-subtitle" id="calSelectedDaySubtitle">Toca un día para ver todo su horario o toca + Evento</div>
                   </div>
-                  <button id="btnCalAddDayTask" class="btn btn-primary btn-sm">+ Tarea</button>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button id="btnCalAddDayTask" class="btn btn-primary btn-sm">+ Tarea</button>
+                    <button id="btnCalAddEvent" class="btn btn-secondary btn-sm">🎂 + Evento</button>
+                  </div>
                 </div>
-                <div id="calDayTasksList" style="max-height: 220px; overflow-y: auto;">
-                  <!-- Tareas del día -->
+                <div id="calDayTasksList" style="max-height: 360px; overflow-y: auto;">
+                  <!-- Tareas, estudios, metas y eventos ordenados por hora -->
                 </div>
               </div>
 
@@ -606,7 +609,10 @@
                   </h2>
                   <div class="card-subtitle">Sonarán puntualmente con advertencia sonora y visual</div>
                 </div>
-                <button id="btnOpenAlarmModal" class="btn btn-primary btn-sm">+ Nueva Alarma</button>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button id="btnEnableBgAlerts" class="btn btn-secondary btn-sm" title="Permitir notificaciones y sonido">🔔 Activar Alertas</button>
+                  <button id="btnOpenAlarmModal" class="btn btn-primary btn-sm">+ Nueva Alarma</button>
+                </div>
               </div>
 
               <div id="alarmsList">
@@ -802,13 +808,15 @@
             </select>
           </div>
         </div>
+
         <div class="form-group">
           <label class="form-label" for="goalTitleInput">Descripción de la Tarea / Meta *</label>
           <input type="text" id="goalTitleInput" class="form-input" placeholder="Ej: Entregar informe final, Leer capítulos 1 al 4" required>
         </div>
+
         <div class="form-row">
           <div class="form-group" id="goalDateGroup">
-            <label class="form-label" for="goalDateInput">Fecha para Cumplir</label>
+            <label class="form-label" for="goalDateInput">Fecha Base / Límite</label>
             <input type="date" id="goalDateInput" class="form-input">
           </div>
           <div class="form-group" id="goalTimeGroup">
@@ -816,9 +824,108 @@
             <input type="time" id="goalTimeInput" class="form-input" value="08:00" required>
           </div>
         </div>
+
+        <!-- Elegir Días de la Semana + Todos los días (oculto en modo Diario) -->
+        <div class="form-group" id="goalWeekdaysGroup">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+            <label class="form-label" style="margin: 0;">Elegir días para hacerla:</label>
+            <button type="button" id="btnGoalAllDays" class="btn-all-days">✓ Todos los días</button>
+          </div>
+          <div class="goal-weekday-pills">
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="1"> Lun</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="2"> Mar</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="3"> Mié</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="4"> Jue</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="5"> Vie</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="6"> Sáb</label>
+            <label class="day-check"><input type="checkbox" name="goalWeekday" value="0"> Dom</label>
+          </div>
+        </div>
+
+        <!-- Calendario Multi-Fecha + Cálculo Automático (oculto en modo Diario) -->
+        <div class="form-group" id="goalMultiDateGroup">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <button type="button" id="btnToggleGoalCalendar" class="btn btn-secondary btn-sm">
+              📅 Seleccionar fecha(s) en calendario
+            </button>
+            <button type="button" id="btnGoalAutoCalc" class="btn-auto-calc">
+              ⚡ Cálculo automático
+            </button>
+          </div>
+
+          <div id="goalAutoCalcStatus" class="goal-auto-status" style="display: none;"></div>
+
+          <div id="goalMultiCalendarBox" class="goal-mini-cal-box" style="display: none;">
+            <div class="goal-mini-cal-nav">
+              <button type="button" id="goalCalPrevMonth" class="btn btn-secondary btn-sm">&lsaquo;</button>
+              <strong id="goalCalMonthLabel">Mes Año</strong>
+              <button type="button" id="goalCalNextMonth" class="btn btn-secondary btn-sm">&rsaquo;</button>
+            </div>
+            <div class="goal-mini-cal-grid goal-mini-cal-headers">
+              <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+            <div id="goalMiniCalGrid" class="goal-mini-cal-grid"></div>
+            <div style="font-size: 0.76rem; color: #627D98; margin-top: 6px; text-align: center;">
+              Toca uno o varios días en el calendario para asignarlos a esta meta.
+            </div>
+          </div>
+
+          <div id="goalSelectedDatesChips" class="goal-date-chips"></div>
+        </div>
+
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="modalGoal">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO EVENTO O CUMPLEAÑOS EN CALENDARIO -->
+  <div id="modalCalendarEvent" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">🎉 Nuevo Evento o Cumpleaños</h3>
+        <button class="modal-close-btn" data-close-modal="modalCalendarEvent">&times;</button>
+      </div>
+      <form id="formCalendarEvent">
+        <div class="form-group">
+          <label class="form-label" for="eventTitleInput">Título del Evento / Cumpleaños *</label>
+          <input type="text" id="eventTitleInput" class="form-input" placeholder="Ej: Cumpleaños de Mamá, Cita médica, Aniversario" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="eventTypeInput">Tipo</label>
+            <select id="eventTypeInput" class="form-select">
+              <option value="birthday">🎂 Cumpleaños</option>
+              <option value="event">🎉 Evento Programado</option>
+              <option value="reminder">📌 Recordatorio Especial</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="eventDateInput">Fecha *</label>
+            <input type="date" id="eventDateInput" class="form-input" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="eventTimeInput">Hora del Recordatorio *</label>
+            <input type="time" id="eventTimeInput" class="form-input" value="09:00" required>
+          </div>
+          <div class="form-group" style="justify-content: flex-end;">
+            <label class="day-check" style="width: 100%; justify-content: flex-start; padding: 11px 12px;">
+              <input type="checkbox" id="eventRepeatYearlyInput" checked>
+              <span>🔁 Repetir cada año</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="eventNotesInput">Notas (Opcional)</label>
+          <input type="text" id="eventNotesInput" class="form-input" placeholder="Ej: Comprar regalo / Dirección">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalCalendarEvent">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Evento</button>
         </div>
       </form>
     </div>
@@ -1227,7 +1334,7 @@
         <div class="drawer-avatar">JB</div>
         <div class="drawer-profile-info">
           <strong>Josue</strong>
-          <small>Brizo Personal • v2.6.0</small>
+          <small>Brizo Personal • v2.7.0</small>
         </div>
         <svg class="drawer-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9 18 15 12 9 6"></polyline>

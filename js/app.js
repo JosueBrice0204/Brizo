@@ -14,7 +14,9 @@ const STORAGE_KEYS = {
   STUDY_BLOCKS: 'brizo_study_blocks',
   UNI_TASKS: 'brizo_uni_tasks',
   ALARMS: 'brizo_alarms',
-  SETTINGS: 'brizo_settings'
+  CALENDAR_EVENTS: 'brizo_calendar_events',
+  SETTINGS: 'brizo_settings',
+  TIMER_STATE: 'brizo_timer_state'
 };
 
 let state = {
@@ -25,6 +27,7 @@ let state = {
   studyBlocks: [],
   uniTasks: [],
   alarms: [],
+  calendarEvents: [],
   settings: {
     theme: 'light',
     soundEnabled: true,
@@ -119,30 +122,79 @@ function stopAlarmSound() {
   currentAlarmOscillators = [];
 }
 
-// --- NOTIFICACIONES NATIVAS DEL NAVEGADOR ---
+// --- NOTIFICACIONES NATIVAS (ANDROID PWA SERVICE WORKER + ESCRITORIO) ---
+function updateAlertsPermissionButton() {
+  const btn = document.getElementById('btnEnableBgAlerts');
+  if (!btn || !('Notification' in window)) return;
+  if (Notification.permission === 'granted') {
+    btn.textContent = '✅ Alertas Activas';
+    btn.classList.remove('btn-secondary');
+    btn.classList.add('btn-outline');
+  } else {
+    btn.textContent = '🔔 Activar Alertas';
+  }
+}
+
 function initDesktopNotifications() {
+  updateAlertsPermissionButton();
   if ("Notification" in window) {
     if (Notification.permission === "default") {
       Notification.requestPermission().then(permission => {
         state.settings.desktopNotifications = (permission === "granted");
         saveState();
-      });
+        updateAlertsPermissionButton();
+      }).catch(() => {});
     } else if (Notification.permission === "granted") {
       state.settings.desktopNotifications = true;
     }
   }
+  const btnEnable = document.getElementById('btnEnableBgAlerts');
+  if (btnEnable) {
+    btnEnable.addEventListener('click', () => {
+      getAudioContext();
+      if ('Notification' in window) {
+        Notification.requestPermission().then(perm => {
+          state.settings.desktopNotifications = (perm === 'granted');
+          saveState();
+          updateAlertsPermissionButton();
+          if (perm === 'granted') {
+            playChime();
+            showSystemNotification('Brizo: Alertas Activadas', 'Recibirás notificaciones cuando llegue la hora de tus tareas o alarmas.');
+            showToast('¡Notificaciones activadas correctamente!');
+          } else {
+            showToast('Activa las notificaciones en los ajustes del navegador para recibir avisos en segundo plano.', 'warning');
+          }
+        });
+      }
+    });
+  }
 }
 
 function showSystemNotification(title, body) {
-  if ("Notification" in window && Notification.permission === "granted") {
-    try {
-      new Notification(title, {
-        body: body,
-        icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233b82f6'><circle cx='12' cy='12' r='10'/></svg>"
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const options = {
+    body: body,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    vibrate: [400, 150, 400, 150, 600],
+    tag: 'brizo-alert-' + Math.floor(Date.now() / 60000),
+    renotify: true,
+    requireInteraction: true
+  };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready
+      .then(reg => {
+        if (reg && reg.showNotification) {
+          return reg.showNotification(title, options);
+        }
+        throw new Error('No SW showNotification');
+      })
+      .catch(() => {
+        try { new Notification(title, options); } catch (e) {}
       });
-    } catch (e) {
-      console.warn("Notification error", e);
-    }
+  } else {
+    try { new Notification(title, options); } catch (e) {}
   }
 }
 
@@ -178,6 +230,7 @@ function loadState() {
     const blocks = localStorage.getItem(STORAGE_KEYS.STUDY_BLOCKS);
     const uni = localStorage.getItem(STORAGE_KEYS.UNI_TASKS);
     const alarms = localStorage.getItem(STORAGE_KEYS.ALARMS);
+    const calEvents = localStorage.getItem(STORAGE_KEYS.CALENDAR_EVENTS);
     const sett = localStorage.getItem(STORAGE_KEYS.SETTINGS);
 
     if (daily) state.dailyTasks = JSON.parse(daily);
@@ -187,6 +240,7 @@ function loadState() {
     if (blocks) state.studyBlocks = JSON.parse(blocks);
     if (uni) state.uniTasks = JSON.parse(uni);
     if (alarms) state.alarms = JSON.parse(alarms);
+    if (calEvents) state.calendarEvents = JSON.parse(calEvents);
     if (sett) state.settings = Object.assign(state.settings, JSON.parse(sett));
 
     // Si está vacío, poblar con datos iniciales estructurados exactamente como solicitó el usuario
@@ -207,6 +261,7 @@ function saveState() {
   localStorage.setItem(STORAGE_KEYS.STUDY_BLOCKS, JSON.stringify(state.studyBlocks));
   localStorage.setItem(STORAGE_KEYS.UNI_TASKS, JSON.stringify(state.uniTasks));
   localStorage.setItem(STORAGE_KEYS.ALARMS, JSON.stringify(state.alarms));
+  localStorage.setItem(STORAGE_KEYS.CALENDAR_EVENTS, JSON.stringify(state.calendarEvents));
   localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
 }
 
@@ -391,13 +446,37 @@ function updateConnectionStatusUI() {
   }
 }
 
+let bgTickerWorker = null;
+
 function startLiveEngine() {
   lastRenderedDateISO = getTodayISOString();
   updateConnectionStatusUI();
   window.addEventListener('online', updateConnectionStatusUI);
   window.addEventListener('offline', updateConnectionStatusUI);
   updateLiveClockAndAlerts();
-  setInterval(updateLiveClockAndAlerts, 1000);
+
+  // Usar Web Worker en segundo plano + setInterval normal para evitar suspensión rápida en segundo plano
+  if (window.Worker && window.Blob) {
+    try {
+      const workerCode = 'setInterval(() => postMessage("tick"), 1000);';
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      bgTickerWorker = new Worker(URL.createObjectURL(blob));
+      bgTickerWorker.onmessage = () => {
+        updateLiveClockAndAlerts();
+      };
+    } catch (e) {
+      setInterval(updateLiveClockAndAlerts, 1000);
+    }
+  } else {
+    setInterval(updateLiveClockAndAlerts, 1000);
+  }
+
+  // Al regresar de segundo plano / desbloquear pantalla, re-evaluar reloj y alarmas de inmediato
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      updateLiveClockAndAlerts();
+    }
+  });
 }
 
 function updateLiveClockAndAlerts() {
@@ -490,14 +569,31 @@ function updateLiveClockAndAlerts() {
 
   // 2.5 EVALUAR METAS SEMANALES Y MENSUALES CON FECHA Y HORA
   state.weeklyGoals.concat(state.monthlyGoals).forEach(goal => {
-    if (!goal.completed && goal.dueDate === todayISO && goal.dueTime === currentTime24) {
-      const alertKey = `goal_${goal.id}_${currentTime24}`;
+    if (!goal.completed && doesGoalMatchDate(goal, todayISO) && goal.dueTime === currentTime24) {
+      const alertKey = `goal_${goal.id}_${todayISO}_${currentTime24}`;
       if (!firedAlertsThisMinute.has(alertKey)) {
         firedAlertsThisMinute.add(alertKey);
         triggerLiveAlert({
           title: '¡META PROGRAMADA PARA CUMPLIR!',
           taskName: goal.title,
-          timeText: `${goal.dueDate} • ${formatTime12h(goal.dueTime)}`,
+          timeText: `${todayISO} • ${formatTime12h(goal.dueTime)}`,
+          isAlarm: true
+        });
+      }
+    }
+  });
+
+  // 2.6 EVALUAR EVENTOS Y CUMPLEAÑOS DEL CALENDARIO
+  state.calendarEvents.forEach(ev => {
+    if (doesEventMatchDate(ev, todayISO) && ev.time === currentTime24) {
+      const alertKey = `event_${ev.id}_${todayISO}_${currentTime24}`;
+      if (!firedAlertsThisMinute.has(alertKey)) {
+        firedAlertsThisMinute.add(alertKey);
+        const typeLabel = ev.type === 'birthday' ? '🎂 ¡CUMPLEAÑOS HOY!' : '🎉 ¡EVENTO PROGRAMADO!';
+        triggerLiveAlert({
+          title: typeLabel,
+          taskName: ev.title,
+          timeText: `${formatTime12h(ev.time)}${ev.notes ? ' • ' + ev.notes : ''}`,
           isAlarm: true
         });
       }
@@ -512,10 +608,13 @@ function updateLiveClockAndAlerts() {
 function triggerLiveAlert(details) {
   activeAlertTask = details;
   
-  // Sonido
+  // Sonido + Vibración en teléfono
   playAlarmSound();
+  if ('vibrate' in navigator) {
+    try { navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {}
+  }
 
-  // Notificación de escritorio si está permitida
+  // Notificación de escritorio / Android PWA si está permitida
   showSystemNotification(details.title, `${details.taskName} (${details.timeText})`);
 
   // Banner emergente en la app
@@ -970,16 +1069,21 @@ function renderCalendar() {
     const isToday = (dateStr === todayStr);
     const isSelected = (dateStr === selectedCalendarDay);
 
-    // Indicadores de tareas y metas
+    // Indicadores de tareas, estudios, metas y eventos
+    const dayObj = new Date(year, month, d);
+    const dayWeekNum = dayObj.getDay();
     const dayTasks = state.dailyTasks.filter(t => t.repeatDaily || t.date === dateStr);
-    const dayWeekly = state.weeklyGoals.filter(g => g.dueDate === dateStr);
-    const dayMonthly = state.monthlyGoals.filter(g => g.dueDate === dateStr);
+    const dayStudy = state.studyBlocks.filter(b => b.dayOfWeek === dayWeekNum);
+    const dayWeekly = state.weeklyGoals.filter(g => doesGoalMatchDate(g, dateStr));
+    const dayMonthly = state.monthlyGoals.filter(g => doesGoalMatchDate(g, dateStr));
+    const dayEvents = state.calendarEvents.filter(ev => doesEventMatchDate(ev, dateStr));
     const dayUniTasks = state.uniTasks.filter(u => u.dueDate === dateStr);
 
     let dotsHtml = '<div class="cal-dots">';
-    if (dayTasks.length > 0) dotsHtml += '<span class="cal-dot cal-dot-daily" title="Tareas diarias"></span>';
+    if (dayTasks.length > 0 || dayStudy.length > 0) dotsHtml += '<span class="cal-dot cal-dot-daily" title="Tareas o estudio"></span>';
     if (dayWeekly.length > 0) dotsHtml += '<span class="cal-dot cal-dot-weekly" title="Meta semanal"></span>';
     if (dayMonthly.length > 0) dotsHtml += '<span class="cal-dot cal-dot-monthly" title="Meta mensual"></span>';
+    if (dayEvents.length > 0) dotsHtml += '<span class="cal-dot cal-dot-event" title="Evento o Cumpleaños"></span>';
     if (dayUniTasks.length > 0) dotsHtml += '<span class="cal-dot cal-dot-study" title="Trabajo/Examen Universidad"></span>';
     dotsHtml += '</div>';
 
@@ -992,81 +1096,200 @@ function renderCalendar() {
   }
 
   gridEl.innerHTML = html;
-
-  // Renderizar lista del día seleccionado
   renderSelectedCalendarDayTasks();
-
-  // Renderizar metas semanales y mensuales
   renderGoalsList();
 }
 
+function doesGoalMatchDate(goal, dateStr) {
+  if (Array.isArray(goal.selectedDates) && goal.selectedDates.length > 0) {
+    return goal.selectedDates.includes(dateStr);
+  }
+  if (Array.isArray(goal.weekdays) && goal.weekdays.length > 0) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dow = new Date(y, m - 1, d).getDay();
+    if (!goal.weekdays.includes(dow)) return false;
+    if (goal.startDate && dateStr < goal.startDate) return false;
+    if (goal.dueDate && dateStr > goal.dueDate) return false;
+    return true;
+  }
+  return goal.dueDate === dateStr;
+}
+
+function doesEventMatchDate(ev, dateStr) {
+  if (!ev || !ev.date) return false;
+  if (ev.date === dateStr) return true;
+  if (ev.repeatYearly) {
+    return ev.date.slice(5) === dateStr.slice(5) && dateStr >= ev.date;
+  }
+  return false;
+}
+
 function selectCalendarDate(dateStr) {
+  if (selectedCalendarDay === dateStr) {
+    // Si ya estaba seleccionado, abrir modal rápido para añadir evento/cumpleaños en esa fecha
+    openCalendarEventModal(dateStr);
+    return;
+  }
   selectedCalendarDay = dateStr;
   renderCalendar();
 }
 
+function deleteCalendarEvent(eventId) {
+  state.calendarEvents = state.calendarEvents.filter(ev => ev.id !== eventId);
+  saveState();
+  renderAllViews();
+  showToast('Evento eliminado');
+}
+
 function renderSelectedCalendarDayTasks() {
   const titleEl = document.getElementById('calSelectedDayTitle');
+  const subtitleEl = document.getElementById('calSelectedDaySubtitle');
   const listEl = document.getElementById('calDayTasksList');
   if (!titleEl || !listEl) return;
 
-  const [y, m, d] = selectedCalendarDay.split('-');
-  titleEl.textContent = `Tareas del ${d}/${m}/${y}`;
+  const [y, m, d] = selectedCalendarDay.split('-').map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  const dayOfWeek = dateObj.getDay();
+  titleEl.textContent = `${DAYS_NAMES[dayOfWeek]} ${d}/${m}/${y}`;
+  if (subtitleEl) subtitleEl.textContent = 'Toca de nuevo la fecha o "+ Evento" para agregar cumpleaños/evento';
 
-  const tasks = getTasksForDate(selectedCalendarDay);
-  const weeklyDue = state.weeklyGoals.filter(g => g.dueDate === selectedCalendarDay);
-  const monthlyDue = state.monthlyGoals.filter(g => g.dueDate === selectedCalendarDay);
-  const uniTasks = state.uniTasks.filter(u => u.dueDate === selectedCalendarDay);
+  const timelineItems = [];
 
-  if (tasks.length === 0 && weeklyDue.length === 0 && monthlyDue.length === 0 && uniTasks.length === 0) {
-    listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.88rem; padding: 12px 0;">No hay tareas registradas para este día.</div>`;
+  // 1. Tareas Diarias / Rutinas
+  getTasksForDate(selectedCalendarDay).forEach(t => {
+    const timeRange = (t.endTime && t.endTime !== t.startTime)
+      ? `${formatTime12h(t.startTime)} - ${formatTime12h(t.endTime)}`
+      : formatTime12h(t.startTime);
+    timelineItems.push({
+      sortMin: timeStringToMinutes(t.startTime),
+      rowClass: '',
+      timeLabel: timeRange,
+      badgeHtml: `<span class="badge badge-primary">Rutina</span>`,
+      title: escapeHtml(t.title),
+      completed: !!t.completed,
+      extraText: '',
+      leftControl: `<input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTaskCompleted('${t.id}')">`,
+      rightAction: ''
+    });
+  });
+
+  // 2. Bloques de Estudio de Universidad del día correspondiente
+  state.studyBlocks.filter(b => b.dayOfWeek === dayOfWeek).forEach(b => {
+    const subj = state.subjects.find(s => s.id === b.subjectId);
+    timelineItems.push({
+      sortMin: timeStringToMinutes(b.startTime),
+      rowClass: 'type-study',
+      timeLabel: `${formatTime12h(b.startTime)} - ${formatTime12h(b.endTime)}`,
+      badgeHtml: `<span class="badge badge-success">📚 Estudio</span>`,
+      title: subj ? escapeHtml(subj.name) : 'Bloque de Estudio',
+      completed: false,
+      extraText: escapeHtml(b.notes || (subj ? subj.prof : '')),
+      leftControl: '',
+      rightAction: ''
+    });
+  });
+
+  // 3. Eventos y Cumpleaños
+  state.calendarEvents.filter(ev => doesEventMatchDate(ev, selectedCalendarDay)).forEach(ev => {
+    const typeEmoji = ev.type === 'birthday' ? '🎂 Cumpleaños' : (ev.type === 'reminder' ? '📌 Recordatorio' : '🎉 Evento');
+    timelineItems.push({
+      sortMin: timeStringToMinutes(ev.time || '09:00'),
+      rowClass: 'type-event',
+      timeLabel: formatTime12h(ev.time || '09:00'),
+      badgeHtml: `<span class="badge badge-accent">${typeEmoji}</span>`,
+      title: escapeHtml(ev.title),
+      completed: false,
+      extraText: escapeHtml(ev.notes || ''),
+      leftControl: '',
+      rightAction: `<button type="button" class="btn btn-outline btn-sm btn-icon" style="width:26px;height:26px;" onclick="deleteCalendarEvent('${ev.id}')" title="Eliminar evento">&times;</button>`
+    });
+  });
+
+  // 4. Metas Semanales y Mensuales programadas para este día
+  state.weeklyGoals.filter(g => doesGoalMatchDate(g, selectedCalendarDay)).forEach(g => {
+    timelineItems.push({
+      sortMin: timeStringToMinutes(g.dueTime || '08:00'),
+      rowClass: 'type-goal',
+      timeLabel: g.dueTime ? formatTime12h(g.dueTime) : 'Meta del día',
+      badgeHtml: `<span class="badge badge-warning">Meta Semanal</span>`,
+      title: escapeHtml(g.title),
+      completed: !!g.completed,
+      extraText: '',
+      leftControl: `<input type="checkbox" ${g.completed ? 'checked' : ''} onchange="toggleGoalCompleted('weekly', '${g.id}')">`,
+      rightAction: ''
+    });
+  });
+
+  state.monthlyGoals.filter(g => doesGoalMatchDate(g, selectedCalendarDay)).forEach(g => {
+    timelineItems.push({
+      sortMin: timeStringToMinutes(g.dueTime || '08:00'),
+      rowClass: 'type-goal',
+      timeLabel: g.dueTime ? formatTime12h(g.dueTime) : 'Meta del día',
+      badgeHtml: `<span class="badge badge-warning">Meta Mensual</span>`,
+      title: escapeHtml(g.title),
+      completed: !!g.completed,
+      extraText: '',
+      leftControl: `<input type="checkbox" ${g.completed ? 'checked' : ''} onchange="toggleGoalCompleted('monthly', '${g.id}')">`,
+      rightAction: ''
+    });
+  });
+
+  // 5. Entregas y Exámenes Universitarios
+  state.uniTasks.filter(u => u.dueDate === selectedCalendarDay).forEach(u => {
+    const subj = state.subjects.find(s => s.id === u.subjectId);
+    timelineItems.push({
+      sortMin: timeStringToMinutes(u.dueTime || '23:59'),
+      rowClass: 'type-uni',
+      timeLabel: formatTime12h(u.dueTime || '23:59'),
+      badgeHtml: `<span class="badge badge-danger">🎓 ${escapeHtml(u.type)}</span>`,
+      title: escapeHtml(u.title),
+      completed: u.status === 'completado',
+      extraText: subj ? escapeHtml(subj.name) : '',
+      leftControl: '',
+      rightAction: ''
+    });
+  });
+
+  if (timelineItems.length === 0) {
+    listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.88rem; padding: 14px 0;">No hay actividades, estudios ni eventos registrados para este día.</div>`;
     return;
   }
 
-  let html = '';
-  tasks.forEach(t => {
-    html += `
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere;">
-          <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTaskCompleted('${t.id}')">
-          <span style="font-size: 0.88rem; ${t.completed ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(t.title)}</span>
-        </div>
-        <span style="font-size: 0.78rem; color: #60a5fa; font-weight: 600;">${formatTime12h(t.startTime)}</span>
-      </div>
-    `;
-  });
+  timelineItems.sort((a, b) => a.sortMin - b.sortMin);
 
-  uniTasks.forEach(u => {
-    html += `
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere;">
-          <span class="badge badge-accent">Universidad</span>
-          <span style="font-size: 0.88rem;">${escapeHtml(u.title)}</span>
+  listEl.innerHTML = timelineItems.map(item => `
+    <div class="cal-timeline-row ${item.rowClass}">
+      <div style="display: flex; align-items: flex-start; gap: 8px; min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere;">
+        ${item.leftControl}
+        <div style="min-width: 0; flex: 1;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 3px;">
+            <span class="cal-timeline-time">🕒 ${item.timeLabel}</span>
+            ${item.badgeHtml}
+          </div>
+          <div style="font-size: 0.9rem; font-weight: 700; ${item.completed ? 'text-decoration: line-through; color: var(--text-muted);' : 'color: var(--text-primary);'}">${item.title}</div>
+          ${item.extraText ? `<div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">${item.extraText}</div>` : ''}
         </div>
-        <span style="font-size: 0.78rem; color: var(--warning);">${formatTime12h(u.dueTime)}</span>
       </div>
-    `;
-  });
-
-  weeklyDue.concat(monthlyDue).forEach(g => {
-    const isWeekly = state.weeklyGoals.some(w => w.id === g.id);
-    html += `
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere;">
-          <span class="badge ${isWeekly ? 'badge-success' : 'badge-warning'}">${isWeekly ? 'Semanal' : 'Mensual'}</span>
-          <span style="font-size: 0.88rem; ${g.completed ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(g.title)}</span>
-        </div>
-        <span style="font-size: 0.78rem; color: var(--electric); font-weight: 600;">${g.dueTime ? formatTime12h(g.dueTime) : ''}</span>
-      </div>
-    `;
-  });
-
-  listEl.innerHTML = html;
+      ${item.rightAction ? `<div style="flex-shrink: 0;">${item.rightAction}</div>` : ''}
+    </div>
+  `).join('');
 }
 
 function formatGoalScheduleLabel(g) {
   const parts = [];
-  if (g.dueDate) parts.push(`📅 ${g.dueDate}`);
+  const shortDays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  if (Array.isArray(g.selectedDates) && g.selectedDates.length > 0) {
+    if (g.selectedDates.length <= 2) {
+      parts.push(`📅 ${g.selectedDates.join(', ')}`);
+    } else {
+      parts.push(`📅 ${g.selectedDates.length} días (${g.selectedDates[0]} → ${g.selectedDates[g.selectedDates.length - 1]})`);
+    }
+  } else if (g.dueDate) {
+    parts.push(`📅 ${g.dueDate}`);
+  }
+  if (Array.isArray(g.weekdays) && g.weekdays.length > 0) {
+    parts.push(g.weekdays.length === 7 ? 'Todos los días' : g.weekdays.map(d => shortDays[d]).join(', '));
+  }
   if (g.dueTime) parts.push(`🕒 ${formatTime12h(g.dueTime)}`);
   return parts.join(' • ');
 }
@@ -1387,7 +1610,7 @@ function deleteAlarm(alarmId) {
   showToast('Alarma eliminada');
 }
 
-// LÓGICA DE CRONÓMETRO, TEMPORIZADOR Y POMODORO
+// LÓGICA DE CRONÓMETRO, TEMPORIZADOR Y POMODORO (PERSISTENTE EN SEGUNDO PLANO)
 function setupStopwatchAndPomodoro() {
   const display = document.getElementById('stopwatchDisplay');
   const btnStart = document.getElementById('btnStopwatchStart');
@@ -1404,6 +1627,45 @@ function setupStopwatchAndPomodoro() {
   const hrsInput = document.getElementById('countdownHoursInput');
   const minsInput = document.getElementById('countdownMinutesInput');
   const secsInput = document.getElementById('countdownSecondsInput');
+
+  let countdownEndEpoch = 0;
+  let pomodoroEndEpoch = 0;
+  let timerWorker = null;
+
+  function saveTimerPersistState() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.TIMER_STATE, JSON.stringify({
+        timerMode,
+        stopwatchStartEpoch: stopwatchIsRunning ? stopwatchStartTime : 0,
+        stopwatchElapsedTime,
+        stopwatchIsRunning,
+        stopwatchLaps,
+        countdownTotalSeconds,
+        countdownRemainingSeconds,
+        countdownEndEpoch: countdownIsRunning ? countdownEndEpoch : 0,
+        countdownIsRunning,
+        pomodoroRemainingSeconds,
+        pomodoroEndEpoch: pomodoroIsRunning ? pomodoroEndEpoch : 0,
+        pomodoroIsRunning
+      }));
+    } catch (e) {}
+  }
+
+  function renderLapsList() {
+    if (!lapsContainer || !lapsList) return;
+    if (stopwatchLaps.length > 0 && timerMode === 'stopwatch') {
+      lapsContainer.style.display = 'block';
+      lapsList.innerHTML = stopwatchLaps.map((lap, index) => `
+        <div class="lap-row">
+          <span>Vuelta ${stopwatchLaps.length - index}</span>
+          <span style="font-weight: 700; color: #38bdf8;">${lap}</span>
+        </div>
+      `).join('');
+    } else {
+      lapsContainer.style.display = 'none';
+      lapsList.innerHTML = '';
+    }
+  }
 
   function setActiveModeButton(activeMode) {
     const map = {
@@ -1440,6 +1702,19 @@ function setupStopwatchAndPomodoro() {
     });
   }
 
+  function updateStopwatchDisplay() {
+    const totalMs = Math.max(0, stopwatchElapsedTime);
+    const hours = Math.floor(totalMs / 3600000);
+    const minutes = Math.floor((totalMs % 3600000) / 60000);
+    const seconds = Math.floor((totalMs % 60000) / 1000);
+    const hundredths = Math.floor((totalMs % 1000) / 10);
+    if (hours > 0) {
+      display.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    } else {
+      display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+    }
+  }
+
   function updateCountdownDisplay() {
     const total = Math.max(0, countdownRemainingSeconds);
     const hrs = Math.floor(total / 3600);
@@ -1452,6 +1727,12 @@ function setupStopwatchAndPomodoro() {
     }
   }
 
+  function updatePomodoroDisplay() {
+    const minutes = Math.floor(Math.max(0, pomodoroRemainingSeconds) / 60);
+    const seconds = Math.max(0, pomodoroRemainingSeconds) % 60;
+    display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
   function applyCountdownInputs() {
     if (countdownIsRunning) return;
     countdownTotalSeconds = readCountdownConfigSeconds();
@@ -1459,7 +1740,112 @@ function setupStopwatchAndPomodoro() {
     if (timerMode === 'countdown') {
       updateCountdownDisplay();
     }
+    saveTimerPersistState();
   }
+
+  function startStopwatchLoop() {
+    clearInterval(stopwatchTimer);
+    stopwatchTimer = setInterval(() => {
+      if (!stopwatchIsRunning) return;
+      stopwatchElapsedTime = Date.now() - stopwatchStartTime;
+      updateStopwatchDisplay();
+    }, 50);
+  }
+
+  function finishCountdown() {
+    clearInterval(countdownTimer);
+    countdownIsRunning = false;
+    countdownRemainingSeconds = 0;
+    countdownEndEpoch = 0;
+    updateCountdownDisplay();
+    setCountdownInputsDisabled(false);
+    btnStart.textContent = 'Iniciar';
+    btnStart.classList.replace('btn-danger', 'btn-success');
+    saveTimerPersistState();
+    triggerLiveAlert({
+      title: '¡TEMPORIZADOR FINALIZADO!',
+      taskName: 'Cuenta regresiva completada',
+      timeText: 'El tiempo configurado ha terminado',
+      isAlarm: true
+    });
+  }
+
+  function startCountdownLoop() {
+    clearInterval(countdownTimer);
+    countdownTimer = setInterval(() => {
+      if (!countdownIsRunning) return;
+      const secsLeft = Math.max(0, Math.ceil((countdownEndEpoch - Date.now()) / 1000));
+      countdownRemainingSeconds = secsLeft;
+      updateCountdownDisplay();
+      if (secsLeft <= 0) {
+        finishCountdown();
+      }
+    }, 250);
+  }
+
+  function finishPomodoro() {
+    clearInterval(pomodoroTimer);
+    pomodoroIsRunning = false;
+    pomodoroRemainingSeconds = 0;
+    pomodoroEndEpoch = 0;
+    updatePomodoroDisplay();
+    btnStart.textContent = 'Iniciar';
+    btnStart.classList.replace('btn-danger', 'btn-success');
+    saveTimerPersistState();
+    triggerLiveAlert({
+      title: '¡SESIÓN POMODORO COMPLETADA!',
+      taskName: '25 minutos de concentración cumplidos',
+      timeText: 'Toma un descanso merecido de 5 minutos',
+      isAlarm: true
+    });
+  }
+
+  function startPomodoroLoop() {
+    clearInterval(pomodoroTimer);
+    pomodoroTimer = setInterval(() => {
+      if (!pomodoroIsRunning) return;
+      const secsLeft = Math.max(0, Math.ceil((pomodoroEndEpoch - Date.now()) / 1000));
+      pomodoroRemainingSeconds = secsLeft;
+      updatePomodoroDisplay();
+      if (secsLeft <= 0) {
+        finishPomodoro();
+      }
+    }, 250);
+  }
+
+  function syncTimersFromWallClock() {
+    if (stopwatchIsRunning && stopwatchStartTime > 0) {
+      stopwatchElapsedTime = Date.now() - stopwatchStartTime;
+      if (timerMode === 'stopwatch') updateStopwatchDisplay();
+    }
+    if (countdownIsRunning && countdownEndEpoch > 0) {
+      const secsLeft = Math.max(0, Math.ceil((countdownEndEpoch - Date.now()) / 1000));
+      countdownRemainingSeconds = secsLeft;
+      if (timerMode === 'countdown') updateCountdownDisplay();
+      if (secsLeft <= 0) finishCountdown();
+    }
+    if (pomodoroIsRunning && pomodoroEndEpoch > 0) {
+      const secsLeft = Math.max(0, Math.ceil((pomodoroEndEpoch - Date.now()) / 1000));
+      pomodoroRemainingSeconds = secsLeft;
+      if (timerMode === 'pomodoro') updatePomodoroDisplay();
+      if (secsLeft <= 0) finishPomodoro();
+    }
+  }
+
+  // Web Worker de respaldo para verificar fin del temporizador en segundo plano
+  if (window.Worker && window.Blob) {
+    try {
+      const wBlob = new Blob(['setInterval(() => postMessage("t"), 1000);'], { type: 'application/javascript' });
+      timerWorker = new Worker(URL.createObjectURL(wBlob));
+      timerWorker.onmessage = syncTimersFromWallClock;
+    } catch (e) {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncTimersFromWallClock();
+    }
+  });
 
   [hrsInput, minsInput, secsInput].forEach(inp => {
     if (inp) {
@@ -1490,7 +1876,8 @@ function setupStopwatchAndPomodoro() {
       display.textContent = '00:00.00';
       if (countdownPanel) countdownPanel.style.display = 'none';
       btnLap.style.display = 'inline-flex';
-      lapsContainer.style.display = 'none';
+      renderLapsList();
+      saveTimerPersistState();
     });
   }
 
@@ -1502,7 +1889,8 @@ function setupStopwatchAndPomodoro() {
       if (countdownPanel) countdownPanel.style.display = 'block';
       applyCountdownInputs();
       btnLap.style.display = 'none';
-      lapsContainer.style.display = 'none';
+      renderLapsList();
+      saveTimerPersistState();
     });
   }
 
@@ -1515,7 +1903,8 @@ function setupStopwatchAndPomodoro() {
       if (countdownPanel) countdownPanel.style.display = 'none';
       updatePomodoroDisplay();
       btnLap.style.display = 'none';
-      lapsContainer.style.display = 'none';
+      renderLapsList();
+      saveTimerPersistState();
     });
   }
 
@@ -1527,6 +1916,9 @@ function setupStopwatchAndPomodoro() {
     pomodoroIsRunning = false;
     countdownIsRunning = false;
     stopwatchElapsedTime = 0;
+    stopwatchStartTime = 0;
+    countdownEndEpoch = 0;
+    pomodoroEndEpoch = 0;
     stopwatchLaps = [];
     setCountdownInputsDisabled(false);
     btnStart.textContent = 'Iniciar';
@@ -1534,40 +1926,26 @@ function setupStopwatchAndPomodoro() {
     btnLap.disabled = true;
   }
 
-  function updateStopwatchDisplay() {
-    const totalMs = stopwatchElapsedTime;
-    const minutes = Math.floor(totalMs / 60000);
-    const seconds = Math.floor((totalMs % 60000) / 1000);
-    const hundredths = Math.floor((totalMs % 1000) / 10);
-    display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
-  }
-
-  function updatePomodoroDisplay() {
-    const minutes = Math.floor(pomodoroRemainingSeconds / 60);
-    const seconds = pomodoroRemainingSeconds % 60;
-    display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
-
   btnStart.addEventListener('click', () => {
-    getAudioContext(); // Desbloquear audio en clic
+    getAudioContext();
     if (timerMode === 'stopwatch') {
       if (!stopwatchIsRunning) {
         stopwatchIsRunning = true;
-        stopwatchStartTime = performance.now() - stopwatchElapsedTime;
-        stopwatchTimer = setInterval(() => {
-          stopwatchElapsedTime = performance.now() - stopwatchStartTime;
-          updateStopwatchDisplay();
-        }, 30);
+        stopwatchStartTime = Date.now() - stopwatchElapsedTime;
+        startStopwatchLoop();
         btnStart.textContent = 'Pausar';
         btnStart.classList.replace('btn-success', 'btn-danger');
         btnLap.disabled = false;
       } else {
+        stopwatchElapsedTime = Date.now() - stopwatchStartTime;
         stopwatchIsRunning = false;
         clearInterval(stopwatchTimer);
+        updateStopwatchDisplay();
         btnStart.textContent = 'Reanudar';
         btnStart.classList.replace('btn-danger', 'btn-success');
         btnLap.disabled = true;
       }
+      saveTimerPersistState();
     } else if (timerMode === 'countdown') {
       if (!countdownIsRunning) {
         if (countdownRemainingSeconds <= 0) {
@@ -1579,79 +1957,47 @@ function setupStopwatchAndPomodoro() {
         }
         countdownIsRunning = true;
         setCountdownInputsDisabled(true);
-        const endTs = Date.now() + countdownRemainingSeconds * 1000;
+        countdownEndEpoch = Date.now() + countdownRemainingSeconds * 1000;
         btnStart.textContent = 'Pausar';
         btnStart.classList.replace('btn-success', 'btn-danger');
-        countdownTimer = setInterval(() => {
-          const secsLeft = Math.max(0, Math.ceil((endTs - Date.now()) / 1000));
-          countdownRemainingSeconds = secsLeft;
-          updateCountdownDisplay();
-          if (secsLeft <= 0) {
-            clearInterval(countdownTimer);
-            countdownIsRunning = false;
-            setCountdownInputsDisabled(false);
-            btnStart.textContent = 'Iniciar';
-            btnStart.classList.replace('btn-danger', 'btn-success');
-            playAlarmSound();
-            triggerLiveAlert({
-              title: '¡TEMPORIZADOR FINALIZADO!',
-              taskName: 'Cuenta regresiva completada',
-              timeText: 'El tiempo configurado ha terminado',
-              isAlarm: true
-            });
-          }
-        }, 250);
+        startCountdownLoop();
       } else {
+        countdownRemainingSeconds = Math.max(0, Math.ceil((countdownEndEpoch - Date.now()) / 1000));
         countdownIsRunning = false;
+        countdownEndEpoch = 0;
         clearInterval(countdownTimer);
         setCountdownInputsDisabled(false);
+        updateCountdownDisplay();
         btnStart.textContent = 'Reanudar';
         btnStart.classList.replace('btn-danger', 'btn-success');
       }
+      saveTimerPersistState();
     } else {
-      // Pomodoro
       if (!pomodoroIsRunning) {
+        if (pomodoroRemainingSeconds <= 0) pomodoroRemainingSeconds = 25 * 60;
         pomodoroIsRunning = true;
-        const endTs = Date.now() + pomodoroRemainingSeconds * 1000;
+        pomodoroEndEpoch = Date.now() + pomodoroRemainingSeconds * 1000;
         btnStart.textContent = 'Pausar';
         btnStart.classList.replace('btn-success', 'btn-danger');
-        pomodoroTimer = setInterval(() => {
-          const secsLeft = Math.max(0, Math.ceil((endTs - Date.now()) / 1000));
-          pomodoroRemainingSeconds = secsLeft;
-          updatePomodoroDisplay();
-          if (secsLeft <= 0) {
-            clearInterval(pomodoroTimer);
-            pomodoroIsRunning = false;
-            btnStart.textContent = 'Iniciar';
-            btnStart.classList.replace('btn-danger', 'btn-success');
-            playAlarmSound();
-            triggerLiveAlert({
-              title: '¡SESIÓN POMODORO COMPLETADA!',
-              taskName: '25 minutos de concentración cumplidos',
-              timeText: 'Toma un descanso merecido de 5 minutos',
-              isAlarm: true
-            });
-          }
-        }, 250);
+        startPomodoroLoop();
       } else {
+        pomodoroRemainingSeconds = Math.max(0, Math.ceil((pomodoroEndEpoch - Date.now()) / 1000));
         pomodoroIsRunning = false;
+        pomodoroEndEpoch = 0;
         clearInterval(pomodoroTimer);
+        updatePomodoroDisplay();
         btnStart.textContent = 'Reanudar';
         btnStart.classList.replace('btn-danger', 'btn-success');
       }
+      saveTimerPersistState();
     }
   });
 
   btnLap.addEventListener('click', () => {
     if (timerMode === 'stopwatch' && stopwatchIsRunning) {
       stopwatchLaps.unshift(display.textContent);
-      lapsContainer.style.display = 'block';
-      lapsList.innerHTML = stopwatchLaps.map((lap, index) => `
-        <div class="lap-row">
-          <span>Vuelta ${stopwatchLaps.length - index}</span>
-          <span style="font-weight: 700; color: #38bdf8;">${lap}</span>
-        </div>
-      `).join('');
+      renderLapsList();
+      saveTimerPersistState();
     }
   });
 
@@ -1659,15 +2005,86 @@ function setupStopwatchAndPomodoro() {
     resetAllStopwatchState();
     if (timerMode === 'stopwatch') {
       display.textContent = '00:00.00';
-      if (lapsList) lapsList.innerHTML = '';
-      if (lapsContainer) lapsContainer.style.display = 'none';
+      renderLapsList();
     } else if (timerMode === 'countdown') {
       applyCountdownInputs();
     } else {
       pomodoroRemainingSeconds = 25 * 60;
       updatePomodoroDisplay();
     }
+    saveTimerPersistState();
   });
+
+  // Restaurar estado persistido al abrir / volver de segundo plano
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.TIMER_STATE) || 'null');
+    if (saved) {
+      timerMode = saved.timerMode || 'stopwatch';
+      stopwatchElapsedTime = saved.stopwatchElapsedTime || 0;
+      stopwatchStartTime = saved.stopwatchStartEpoch || 0;
+      stopwatchIsRunning = !!saved.stopwatchIsRunning;
+      stopwatchLaps = Array.isArray(saved.stopwatchLaps) ? saved.stopwatchLaps : [];
+      countdownTotalSeconds = saved.countdownTotalSeconds || 300;
+      countdownRemainingSeconds = saved.countdownRemainingSeconds ?? 300;
+      countdownEndEpoch = saved.countdownEndEpoch || 0;
+      countdownIsRunning = !!saved.countdownIsRunning;
+      pomodoroRemainingSeconds = saved.pomodoroRemainingSeconds ?? (25 * 60);
+      pomodoroEndEpoch = saved.pomodoroEndEpoch || 0;
+      pomodoroIsRunning = !!saved.pomodoroIsRunning;
+
+      if (hrsInput && minsInput && secsInput) {
+        hrsInput.value = Math.floor(countdownTotalSeconds / 3600);
+        minsInput.value = Math.floor((countdownTotalSeconds % 3600) / 60);
+        secsInput.value = countdownTotalSeconds % 60;
+      }
+
+      setActiveModeButton(timerMode);
+      if (timerMode === 'stopwatch') {
+        if (countdownPanel) countdownPanel.style.display = 'none';
+        btnLap.style.display = 'inline-flex';
+        if (stopwatchIsRunning && stopwatchStartTime > 0) {
+          stopwatchElapsedTime = Date.now() - stopwatchStartTime;
+          startStopwatchLoop();
+          btnStart.textContent = 'Pausar';
+          btnStart.classList.replace('btn-success', 'btn-danger');
+          btnLap.disabled = false;
+        } else if (stopwatchElapsedTime > 0) {
+          btnStart.textContent = 'Reanudar';
+        }
+        updateStopwatchDisplay();
+        renderLapsList();
+      } else if (timerMode === 'countdown') {
+        if (countdownPanel) countdownPanel.style.display = 'block';
+        btnLap.style.display = 'none';
+        if (countdownIsRunning && countdownEndEpoch > 0) {
+          setCountdownInputsDisabled(true);
+          btnStart.textContent = 'Pausar';
+          btnStart.classList.replace('btn-success', 'btn-danger');
+          syncTimersFromWallClock();
+          if (countdownIsRunning) startCountdownLoop();
+        } else {
+          updateCountdownDisplay();
+          if (countdownRemainingSeconds > 0 && countdownRemainingSeconds < countdownTotalSeconds) {
+            btnStart.textContent = 'Reanudar';
+          }
+        }
+      } else {
+        if (countdownPanel) countdownPanel.style.display = 'none';
+        btnLap.style.display = 'none';
+        if (pomodoroIsRunning && pomodoroEndEpoch > 0) {
+          btnStart.textContent = 'Pausar';
+          btnStart.classList.replace('btn-success', 'btn-danger');
+          syncTimersFromWallClock();
+          if (pomodoroIsRunning) startPomodoroLoop();
+        } else {
+          updatePomodoroDisplay();
+          if (pomodoroRemainingSeconds > 0 && pomodoroRemainingSeconds < 25 * 60) {
+            btnStart.textContent = 'Reanudar';
+          }
+        }
+      }
+    }
+  } catch (e) {}
 }
 
 // ====================================================================
@@ -1784,7 +2201,7 @@ function setupModals() {
     });
   }
 
-  // Modales Metas (Diaria, Semanal o Mensual con Fecha y Hora)
+  // Modales Metas (Diaria, Semanal o Mensual con Días, Calendario Multi-Fecha y Cálculo Automático)
   const btnOpenWeekly = document.getElementById('btnOpenWeeklyModal');
   const btnOpenMonthly = document.getElementById('btnOpenMonthlyModal');
   const modalGoal = document.getElementById('modalGoal');
@@ -1793,15 +2210,186 @@ function setupModals() {
   const goalDateGroup = document.getElementById('goalDateGroup');
   const goalDateInput = document.getElementById('goalDateInput');
   const goalTimeInput = document.getElementById('goalTimeInput');
+  const goalWeekdaysGroup = document.getElementById('goalWeekdaysGroup');
+  const goalMultiDateGroup = document.getElementById('goalMultiDateGroup');
+  const btnGoalAllDays = document.getElementById('btnGoalAllDays');
+  const btnToggleGoalCalendar = document.getElementById('btnToggleGoalCalendar');
+  const goalMultiCalendarBox = document.getElementById('goalMultiCalendarBox');
+  const goalMiniCalGrid = document.getElementById('goalMiniCalGrid');
+  const goalCalMonthLabel = document.getElementById('goalCalMonthLabel');
+  const goalCalPrevMonth = document.getElementById('goalCalPrevMonth');
+  const goalCalNextMonth = document.getElementById('goalCalNextMonth');
+  const goalSelectedDatesChips = document.getElementById('goalSelectedDatesChips');
+  const btnGoalAutoCalc = document.getElementById('btnGoalAutoCalc');
+  const goalAutoCalcStatus = document.getElementById('goalAutoCalcStatus');
+
+  let goalSelectedDates = [];
+  let goalMiniCalDate = new Date();
+
+  function renderGoalSelectedDatesChips() {
+    if (!goalSelectedDatesChips) return;
+    goalSelectedDates.sort();
+    if (goalSelectedDates.length === 0) {
+      goalSelectedDatesChips.innerHTML = '';
+      return;
+    }
+    goalSelectedDatesChips.innerHTML = goalSelectedDates.map(dStr => `
+      <span class="goal-date-chip">
+        ${dStr}
+        <button type="button" data-remove-goal-date="${dStr}" title="Quitar fecha">&times;</button>
+      </span>
+    `).join('');
+
+    goalSelectedDatesChips.querySelectorAll('[data-remove-goal-date]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.removeGoalDate;
+        goalSelectedDates = goalSelectedDates.filter(x => x !== target);
+        renderGoalMiniCalendar();
+        renderGoalSelectedDatesChips();
+      });
+    });
+  }
+
+  function renderGoalMiniCalendar() {
+    if (!goalMiniCalGrid || !goalCalMonthLabel) return;
+    const year = goalMiniCalDate.getFullYear();
+    const month = goalMiniCalDate.getMonth();
+    goalCalMonthLabel.textContent = `${MONTHS_NAMES[month]} ${year}`;
+
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const totalDays = lastDay.getDate();
+    let startingDay = firstDay.getDay() - 1;
+    if (startingDay < 0) startingDay = 6;
+    const todayISO = getTodayISOString();
+
+    let html = '';
+    for (let i = 0; i < startingDay; i++) {
+      html += `<div class="goal-mini-cal-cell empty"></div>`;
+    }
+    for (let d = 1; d <= totalDays; d++) {
+      const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isSelected = goalSelectedDates.includes(dStr);
+      const isToday = dStr === todayISO;
+      html += `<button type="button" class="goal-mini-cal-cell ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}" data-goal-cal-date="${dStr}">${d}</button>`;
+    }
+    goalMiniCalGrid.innerHTML = html;
+
+    goalMiniCalGrid.querySelectorAll('[data-goal-cal-date]').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const dStr = cell.dataset.goalCalDate;
+        if (goalSelectedDates.includes(dStr)) {
+          goalSelectedDates = goalSelectedDates.filter(x => x !== dStr);
+        } else {
+          goalSelectedDates.push(dStr);
+          if (goalDateInput && !goalDateInput.value) goalDateInput.value = dStr;
+        }
+        renderGoalMiniCalendar();
+        renderGoalSelectedDatesChips();
+      });
+    });
+  }
+
+  if (goalCalPrevMonth) {
+    goalCalPrevMonth.addEventListener('click', () => {
+      goalMiniCalDate.setMonth(goalMiniCalDate.getMonth() - 1);
+      renderGoalMiniCalendar();
+    });
+  }
+  if (goalCalNextMonth) {
+    goalCalNextMonth.addEventListener('click', () => {
+      goalMiniCalDate.setMonth(goalMiniCalDate.getMonth() + 1);
+      renderGoalMiniCalendar();
+    });
+  }
+
+  if (btnToggleGoalCalendar && goalMultiCalendarBox) {
+    btnToggleGoalCalendar.addEventListener('click', () => {
+      const showing = goalMultiCalendarBox.style.display !== 'none';
+      goalMultiCalendarBox.style.display = showing ? 'none' : 'block';
+      if (!showing) renderGoalMiniCalendar();
+    });
+  }
+
+  if (btnGoalAllDays) {
+    btnGoalAllDays.addEventListener('click', () => {
+      const boxes = Array.from(document.querySelectorAll('input[name="goalWeekday"]'));
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+      btnGoalAllDays.classList.toggle('active', !allChecked);
+    });
+  }
+
+  document.querySelectorAll('input[name="goalWeekday"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!btnGoalAllDays) return;
+      const boxes = Array.from(document.querySelectorAll('input[name="goalWeekday"]'));
+      btnGoalAllDays.classList.toggle('active', boxes.every(b => b.checked));
+    });
+  });
+
+  if (btnGoalAutoCalc) {
+    btnGoalAutoCalc.addEventListener('click', () => {
+      const type = goalTypeInput ? goalTypeInput.value : 'weekly';
+      if (type === 'daily') return;
+
+      const anchorISO = (goalSelectedDates.length > 0 ? goalSelectedDates[0] : null)
+        || (goalDateInput && goalDateInput.value)
+        || selectedCalendarDay
+        || getTodayISOString();
+
+      const [ay, am, ad] = anchorISO.split('-').map(Number);
+      const startObj = new Date(ay, am - 1, ad);
+      const endObj = new Date(ay, am - 1, ad);
+
+      if (type === 'weekly') {
+        endObj.setDate(endObj.getDate() + 6); // 7 días exactos (1 semana)
+      } else {
+        endObj.setMonth(endObj.getMonth() + 1); // 1 mes completo
+      }
+
+      const endISO = `${endObj.getFullYear()}-${String(endObj.getMonth() + 1).padStart(2, '0')}-${String(endObj.getDate()).padStart(2, '0')}`;
+      if (goalDateInput) goalDateInput.value = endISO;
+
+      const checkedWeekdays = Array.from(document.querySelectorAll('input[name="goalWeekday"]:checked'))
+        .map(cb => parseInt(cb.value, 10));
+
+      const computedDates = [];
+      const cursor = new Date(startObj);
+      while (cursor <= endObj) {
+        if (checkedWeekdays.length === 0 || checkedWeekdays.includes(cursor.getDay())) {
+          const cISO = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+          computedDates.push(cISO);
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      goalSelectedDates = computedDates;
+      if (goalMultiCalendarBox) goalMultiCalendarBox.style.display = 'block';
+      goalMiniCalDate = new Date(startObj);
+      renderGoalMiniCalendar();
+      renderGoalSelectedDatesChips();
+
+      if (goalAutoCalcStatus) {
+        goalAutoCalcStatus.style.display = 'block';
+        const periodLabel = type === 'weekly' ? '1 semana' : '1 mes';
+        goalAutoCalcStatus.textContent = `✅ Calculado (${periodLabel}): del ${anchorISO} al ${endISO} (${computedDates.length} día(s))`;
+      }
+    });
+  }
 
   function updateGoalModalFieldsByType() {
     if (!goalTypeInput) return;
     const type = goalTypeInput.value;
     if (type === 'daily') {
       if (goalDateGroup) goalDateGroup.style.display = 'none';
+      if (goalWeekdaysGroup) goalWeekdaysGroup.style.display = 'none';
+      if (goalMultiDateGroup) goalMultiDateGroup.style.display = 'none';
       if (modalGoalTitle) modalGoalTitle.textContent = 'Nueva Tarea / Meta Diaria';
     } else {
       if (goalDateGroup) goalDateGroup.style.display = 'flex';
+      if (goalWeekdaysGroup) goalWeekdaysGroup.style.display = 'flex';
+      if (goalMultiDateGroup) goalMultiDateGroup.style.display = 'flex';
       if (modalGoalTitle) {
         modalGoalTitle.textContent = type === 'weekly'
           ? 'Nueva Tarea / Meta Semanal'
@@ -1815,8 +2403,16 @@ function setupModals() {
   }
 
   const openGoalModalWithDefault = (defaultType) => {
+    goalSelectedDates = [];
+    goalMiniCalDate = new Date();
+    document.querySelectorAll('input[name="goalWeekday"]').forEach(cb => { cb.checked = false; });
+    if (btnGoalAllDays) btnGoalAllDays.classList.remove('active');
+    if (goalMultiCalendarBox) goalMultiCalendarBox.style.display = 'none';
+    if (goalAutoCalcStatus) goalAutoCalcStatus.style.display = 'none';
+    renderGoalSelectedDatesChips();
+
     if (goalTypeInput) goalTypeInput.value = defaultType;
-    if (goalDateInput && !goalDateInput.value) goalDateInput.value = selectedCalendarDay || getTodayISOString();
+    if (goalDateInput) goalDateInput.value = selectedCalendarDay || getTodayISOString();
     if (goalTimeInput && !goalTimeInput.value) goalTimeInput.value = '08:00';
     updateGoalModalFieldsByType();
     if (modalGoal) modalGoal.classList.add('show');
@@ -1857,11 +2453,16 @@ function setupModals() {
         });
         showToast('Meta diaria agregada a tu rutina');
       } else {
+        const weekdays = Array.from(document.querySelectorAll('input[name="goalWeekday"]:checked'))
+          .map(cb => parseInt(cb.value, 10));
         const newGoal = {
           id: 'g_' + Date.now(),
           title,
-          dueDate,
+          startDate: getTodayISOString(),
+          dueDate: dueDate || (goalSelectedDates.length > 0 ? goalSelectedDates[goalSelectedDates.length - 1] : ''),
           dueTime,
+          weekdays,
+          selectedDates: [...goalSelectedDates],
           priority,
           completed: false
         };
@@ -1870,13 +2471,66 @@ function setupModals() {
         } else {
           state.monthlyGoals.push(newGoal);
         }
-        showToast('Meta agregada correctamente');
+        showToast('Meta programada correctamente');
       }
 
       saveState();
       renderAllViews();
       modalGoal.classList.remove('show');
       formGoal.reset();
+    });
+  }
+
+  // Modal Eventos y Cumpleaños del Calendario
+  const btnCalAddEvent = document.getElementById('btnCalAddEvent');
+  const modalCalEvent = document.getElementById('modalCalendarEvent');
+  const formCalEvent = document.getElementById('formCalendarEvent');
+  const eventTypeInput = document.getElementById('eventTypeInput');
+  const eventRepeatYearlyInput = document.getElementById('eventRepeatYearlyInput');
+
+  window.openCalendarEventModal = (dateStr) => {
+    const evDateInp = document.getElementById('eventDateInput');
+    if (evDateInp) evDateInp.value = dateStr || selectedCalendarDay || getTodayISOString();
+    if (modalCalEvent) modalCalEvent.classList.add('show');
+  };
+
+  if (btnCalAddEvent) {
+    btnCalAddEvent.addEventListener('click', () => window.openCalendarEventModal(selectedCalendarDay));
+  }
+
+  if (eventTypeInput && eventRepeatYearlyInput) {
+    eventTypeInput.addEventListener('change', () => {
+      eventRepeatYearlyInput.checked = (eventTypeInput.value === 'birthday');
+    });
+  }
+
+  if (formCalEvent) {
+    formCalEvent.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('eventTitleInput').value.trim();
+      const type = eventTypeInput ? eventTypeInput.value : 'event';
+      const date = document.getElementById('eventDateInput').value;
+      const time = document.getElementById('eventTimeInput').value || '09:00';
+      const repeatYearly = eventRepeatYearlyInput ? eventRepeatYearlyInput.checked : false;
+      const notes = document.getElementById('eventNotesInput').value.trim();
+
+      if (!title || !date) return;
+
+      state.calendarEvents.push({
+        id: 'ev_' + Date.now(),
+        title,
+        type,
+        date,
+        time,
+        repeatYearly,
+        notes
+      });
+
+      saveState();
+      renderAllViews();
+      showToast(type === 'birthday' ? '🎂 Cumpleaños guardado en tu calendario' : '🎉 Evento guardado en tu calendario');
+      if (modalCalEvent) modalCalEvent.classList.remove('show');
+      formCalEvent.reset();
     });
   }
 
@@ -2382,7 +3036,7 @@ function setupMobileFeatures() {
 // ====================================================================
 // DETECTOR Y AUTO-APLICACIÓN DE ACTUALIZACIONES AL CONECTAR A INTERNET
 // ====================================================================
-const BRIZO_APP_VERSION = '2.6.0';
+const BRIZO_APP_VERSION = '2.7.0';
 
 function compareSemver(remoteVer, localVer) {
   const r = String(remoteVer || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
