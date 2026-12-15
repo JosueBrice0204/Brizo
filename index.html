@@ -11,14 +11,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233b82f6'><path d='M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7V7z'/></svg>">
+  <link rel="icon" type="image/png" href="icon-192.png">
 </head>
 <body>
 
   <!-- ================= PANTALLA DE BLOQUEO POR PIN ================= -->
   <div id="pinLockOverlay" class="pin-lock-overlay">
     <div class="pin-lock-card">
-      <div class="pin-lock-icon">🔒</div>
+      <div class="pin-lock-icon pin-lock-logo"><img src="icon-192.png" alt="Brizo Logo"></div>
       <h2 class="pin-lock-title">Brizo Privado</h2>
       <p class="pin-lock-subtitle">Ingresa tu PIN de 4 dígitos para acceder</p>
 
@@ -57,11 +57,8 @@
     <!-- ================= BARRA LATERAL ================= -->
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
+        <div class="brand-icon brand-logo-wrap">
+          <img src="icon-192.png" alt="Brizo Logo">
         </div>
         <div>
           <div class="brand-name">Brizo</div>
@@ -244,49 +241,61 @@
               </div>
             </div>
 
-            <!-- Estadísticas rápidas -->
+            <!-- Estadísticas rápidas interactivas (llevan directo a cada sección) -->
             <div class="dashboard-quick-stats">
-              <div class="stat-box">
-                <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="9 11 12 14 22 4"></polyline>
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                  </svg>
+              <div class="stat-box stat-box-clickable" onclick="navigateToStatTarget('daily')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateToStatTarget('daily');}" role="button" tabindex="0" title="Ir a Tareas Diarias">
+                <div class="stat-box-top">
+                  <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="9 11 12 14 22 4"></polyline>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                  </div>
+                  <span class="stat-nav-hint">Ver &rarr;</span>
                 </div>
                 <div class="stat-val" id="statCompletedToday">0/0</div>
                 <div class="stat-label">Tareas de Hoy</div>
               </div>
 
-              <div class="stat-box">
-                <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: #c084fc;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                  </svg>
+              <div class="stat-box stat-box-clickable" onclick="navigateToStatTarget('study-deliverables')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateToStatTarget('study-deliverables');}" role="button" tabindex="0" title="Ir a Entregas Universidad">
+                <div class="stat-box-top">
+                  <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: #c084fc;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                  </div>
+                  <span class="stat-nav-hint">Ver &rarr;</span>
                 </div>
                 <div class="stat-val" id="statPendingUni">0</div>
                 <div class="stat-label">Entregas Universidad</div>
               </div>
 
-              <div class="stat-box">
-                <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
+              <div class="stat-box stat-box-clickable" onclick="navigateToStatTarget('calendar-goals')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateToStatTarget('calendar-goals');}" role="button" tabindex="0" title="Ir a Metas Semanales y Mensuales">
+                <div class="stat-box-top">
+                  <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </div>
+                  <span class="stat-nav-hint">Ver &rarr;</span>
                 </div>
                 <div class="stat-val" id="statWeeklyMonthly">0</div>
                 <div class="stat-label">Metas Sem./Mes</div>
               </div>
 
-              <div class="stat-box">
-                <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
+              <div class="stat-box stat-box-clickable" onclick="navigateToStatTarget('tools')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateToStatTarget('tools');}" role="button" tabindex="0" title="Ir a Alarmas Activas">
+                <div class="stat-box-top">
+                  <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                  </div>
+                  <span class="stat-nav-hint">Ver &rarr;</span>
                 </div>
                 <div class="stat-val" id="statActiveAlarms">0</div>
                 <div class="stat-label">Alarmas Activas</div>
@@ -294,14 +303,30 @@
             </div>
           </div>
 
-          <!-- Barra de Progreso del Día -->
+          <!-- Barra de Progreso del Día + Centro de Progreso Desplegable -->
           <div class="progress-section card" style="padding: 16px 20px; margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-weight: 600; font-size: 0.95rem;">Progreso de la Rutina de Hoy</span>
-              <span id="dashProgressPercentage" style="font-weight: 700; color: #3b82f6;">0%</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span style="font-weight: 700; font-size: 0.96rem;">Progreso de la Rutina de Hoy</span>
+                <span id="dashProgressPercentage" style="font-weight: 800; color: var(--electric);">0%</span>
+              </div>
+              <button type="button" id="btnToggleProgressHub" class="btn btn-primary btn-sm btn-progreso-hub" aria-expanded="false">
+                <span>📊 Progreso</span>
+                <span class="progreso-chevron" id="progresoHubChevron">&#9662;</span>
+              </button>
             </div>
             <div class="progress-bar-container">
               <div class="progress-bar-fill" id="dashProgressBar" style="width: 0%;"></div>
+            </div>
+
+            <!-- Área Progreso Desplegable (Diarias, Semanales, Mensuales con Gráficas y Esquemas) -->
+            <div id="progressHubContent" class="progress-hub-content" style="display: none;">
+              <div class="progress-hub-intro">
+                Toca una categoría para desplegar su gráfica y esquema de cumplimiento:
+              </div>
+              <div id="progressHubDropdowns" class="progress-hub-list">
+                <!-- Generado dinámicamente por renderProgressHub() -->
+              </div>
             </div>
           </div>
 
@@ -682,6 +707,47 @@
               </div>
             </div>
           </div>
+
+          <!-- Panel de Tonos, Canciones y Sonidos Personalizados -->
+          <div class="card" style="margin-top: 22px;">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🎵 Tonos, Alarmas y Audios Personalizados</h2>
+                <div class="card-subtitle">Elige qué alarma sonará cuando toque cada tarea o sube tus propias canciones/audios del teléfono</div>
+              </div>
+            </div>
+
+            <div class="sound-picker-grid">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="defaultAlarmSoundSelect">Alarma predeterminada para Tareas y Recordatorios</label>
+                <select id="defaultAlarmSoundSelect" class="form-select">
+                  <!-- Llenado dinámicamente -->
+                </select>
+              </div>
+              <div class="sound-picker-actions">
+                <button type="button" id="btnPreviewSelectedSound" class="btn btn-secondary btn-sm">▶ Probar Sonido</button>
+                <button type="button" id="btnStopPreviewSound" class="btn btn-outline btn-sm">⏹ Detener</button>
+              </div>
+            </div>
+
+            <div class="sound-upload-box">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div>
+                  <strong style="font-size: 0.92rem; color: var(--text-primary);">Subir canción o audio descargado</strong>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                    Acepta MP3, M4A, WAV, OGG o audios de tu carpeta Descargas / Música (se guarda sin internet en tu dispositivo).
+                  </div>
+                </div>
+                <div>
+                  <input type="file" id="customAudioFileInput" accept="audio/*" style="display: none;">
+                  <button type="button" id="btnUploadCustomAudio" class="btn btn-primary btn-sm">📁 Subir Audio o Canción</button>
+                </div>
+              </div>
+              <div id="customAudiosList" class="custom-audios-list">
+                <!-- Lista de audios guardados -->
+              </div>
+            </div>
+          </div>
           <div class="section-spacer"></div>
         </section>
 
@@ -763,10 +829,17 @@
           </div>
         </div>
 
+        <div class="form-group">
+          <label class="form-label" for="taskSoundSelect">Sonido de la Notificación / Alarma</label>
+          <select id="taskSoundSelect" class="form-select">
+            <option value="">Usar alarma predeterminada</option>
+          </select>
+        </div>
+
         <div class="form-group" style="margin-top: 10px;">
           <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
             <input type="checkbox" id="taskNotifyCheckbox" checked>
-            <span>Emitir advertencia sonora y visual al iniciar</span>
+            <span>Mandar notificación y sonido cuando toque esta tarea</span>
           </label>
           <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; margin-top: 6px;">
             <input type="checkbox" id="taskRepeatDailyCheckbox">
@@ -865,7 +938,7 @@
               <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
             </div>
             <div id="goalMiniCalGrid" class="goal-mini-cal-grid"></div>
-            <div style="font-size: 0.76rem; color: #627D98; margin-top: 6px; text-align: center;">
+            <div class="goal-mini-cal-hint" style="font-size: 0.76rem; color: #627D98; margin-top: 6px; text-align: center;">
               Toca uno o varios días en el calendario para asignarlos a esta meta.
             </div>
           </div>
@@ -1073,6 +1146,12 @@
           <input type="text" id="alarmLabelInput" class="form-input" placeholder="Ej: Despertarse, Tomar medicamento, Clase">
         </div>
         <div class="form-group">
+          <label class="form-label" for="alarmSoundSelect">Sonido / Canción de esta Alarma</label>
+          <select id="alarmSoundSelect" class="form-select">
+            <option value="">Usar alarma predeterminada</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label class="form-label">Días de repetición</label>
           <div style="display: flex; gap: 6px; justify-content: space-between; margin-top: 4px;">
             <label class="day-check"><input type="checkbox" name="alarmDay" value="1" checked> Lun</label>
@@ -1147,7 +1226,7 @@
           <span style="font-size: 0.85rem; color: #0F1E36; font-weight: 700; margin-top: 8px;">📷 Escanea este código QR para abrir e instalar Brizo en Google Chrome</span>
         </div>
 
-        <div style="font-size: 0.85rem; font-weight: 700; color: #0F1E36; margin-top: 8px;">
+        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-top: 8px;">
           Enlace directo en Google Chrome:
         </div>
         <div id="githubAppUrlBox" class="network-url-box" style="font-size: 0.88rem;">https://josuebrice0204.github.io/Brizo/</div>
@@ -1161,7 +1240,7 @@
           </button>
         </div>
 
-        <div style="text-align: left; background: #F9F6F0; border-radius: 10px; padding: 14px; font-size: 0.84rem; color: #627D98; border: 1px solid #CBD5E1;">
+        <div class="qr-install-guide" style="text-align: left; background: #F9F6F0; border-radius: 10px; padding: 14px; font-size: 0.84rem; color: #627D98; border: 1px solid #CBD5E1;">
           <strong style="color: #0F1E36; display: block; margin-bottom: 6px;">💡 Cómo instalarla desde el enlace o QR:</strong>
           <ol style="margin: 0; padding-left: 18px; line-height: 1.5;">
             <li>Escanea el código QR o abre el enlace en <strong>Google Chrome</strong>.</li>
@@ -1251,7 +1330,7 @@
   <div id="mobileDrawerBackdrop" class="mobile-drawer-backdrop"></div>
   <aside id="mobileDropdownNav" class="mobile-drawer" aria-hidden="true">
     <div class="drawer-header">
-      <div class="drawer-brand-logo">Brizo</div>
+      <div class="drawer-brand-wrap"><img src="icon-192.png" alt="Brizo Logo" class="drawer-brand-img"><span class="drawer-brand-logo">brizo</span></div>
       <button id="btnCloseMobileNav" class="drawer-close-btn" aria-label="Cerrar menú">&times;</button>
     </div>
     <div class="drawer-divider"></div>
@@ -1334,7 +1413,7 @@
         <div class="drawer-avatar">JB</div>
         <div class="drawer-profile-info">
           <strong>Josue</strong>
-          <small>Brizo Personal • v2.7.0</small>
+          <small>Brizo Personal • v2.9.0</small>
         </div>
         <svg class="drawer-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9 18 15 12 9 6"></polyline>

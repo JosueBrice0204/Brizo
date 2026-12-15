@@ -1,4 +1,4 @@
 {
-  "version": "2.7.0",
-  "notes": "Relojes persistentes en segundo plano, notificaciones PWA, calendario con estudios/eventos/cumpleaños y metas con selector de días, multi-fecha y cálculo automático."
+  "version": "2.9.0",
+  "notes": "Notificaciones puntuales para todas las tareas/estudios y selector de tonos de alarma o audios/canciones subidas desde el teléfono."
 }

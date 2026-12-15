@@ -1,5 +1,5 @@
 // Brizo Service Worker - 100% Offline + Auto-Actualización al conectarse
-const CACHE_NAME = 'brizo-cache-v9';
+const CACHE_NAME = 'brizo-cache-v12';
 const ASSETS = [
   './',
   './index.html',
