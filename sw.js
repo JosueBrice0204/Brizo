@@ -1,13 +1,13 @@
-// Brizo Service Worker - 100% Offline + Auto-Actualización al conectarse
-const CACHE_NAME = 'brizo-cache-v12';
+// Brizo Service Worker - Network-First en línea + 100% Offline en caché
+const CACHE_NAME = 'brizo-cache-v13';
 const ASSETS = [
   './',
   './index.html',
-  './css/styles.css',
-  './js/app.js',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './css/styles.css?v=3.0.0',
+  './js/app.js?v=3.0.0',
+  './manifest.json?v=3.0.0',
+  './icon-192.png?v=3.0.0',
+  './icon-512.png?v=3.0.0'
 ];
 
 self.addEventListener('install', (event) => {
@@ -16,7 +16,7 @@ self.addEventListener('install', (event) => {
       await Promise.allSettled(
         ASSETS.map(async (url) => {
           try {
-            const req = new Request(url, { cache: 'reload' });
+            const req = new Request(url, { cache: 'no-store' });
             const res = await fetch(req);
             if (res && res.ok) {
               await cache.put(url, res);
@@ -55,33 +55,32 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = event.request.url;
-  // Nunca cachear APIs del servidor local ni version.json para detectar actualizaciones reales
   if (url.includes('/api/') || url.includes('version.json') || url.endsWith('/sw.js')) {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-
-      return fetch(event.request)
+  // Network-First para el mismo origen: con internet siempre descarga CSS/JS/HTML nuevos; sin internet usa la caché
+  if (url.startsWith(self.location.origin)) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok && url.startsWith(self.location.origin)) {
+          if (networkResponse && networkResponse.ok) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
           return networkResponse;
         })
         .catch(() => {
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html', { ignoreSearch: true })
-              .then((res) => res || caches.match('./', { ignoreSearch: true }));
-          }
-        });
-    })
-  );
+          return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+            if (cached) return cached;
+            if (event.request.mode === 'navigate') {
+              return caches.match('./index.html', { ignoreSearch: true })
+                .then((res) => res || caches.match('./', { ignoreSearch: true }));
+            }
+          });
+        })
+    );
+  }
 });
 
 self.addEventListener('notificationclick', (event) => {
