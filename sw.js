@@ -1,13 +1,11 @@
 // Brizo Service Worker - Network-First en línea + 100% Offline en caché
-const CACHE_NAME = 'brizo-cache-v13';
+const CACHE_NAME = 'brizo-cache-v15';
 const ASSETS = [
   './',
   './index.html',
-  './css/styles.css?v=3.0.0',
-  './js/app.js?v=3.0.0',
-  './manifest.json?v=3.0.0',
-  './icon-192.png?v=3.0.0',
-  './icon-512.png?v=3.0.0'
+  './manifest.json?v=3.2.0',
+  './icon-192.png?v=3.2.0',
+  './icon-512.png?v=3.2.0'
 ];
 
 self.addEventListener('install', (event) => {
@@ -59,7 +57,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First para el mismo origen: con internet siempre descarga CSS/JS/HTML nuevos; sin internet usa la caché
   if (url.startsWith(self.location.origin)) {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })

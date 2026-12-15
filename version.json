@@ -1,4 +1,4 @@
 {
-  "version": "3.0.0",
-  "notes": "Encabezados blancos en modo oscuro, gráfica comparativa estilo Excel en Progreso, accesos directos funcionales, PIN nítido y actualizaciones sin caché antiguo."
+  "version": "3.2.0",
+  "notes": "Selector de fecha diaria, semanal y mensual en Progreso Excel, gráfica responsiva garantizada en teléfono y app sincronizada en index.html."
 }
