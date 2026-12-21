@@ -1,0 +1,15 @@
+# Dependencias y compilaciones locales
+node_modules/
+www/
+android/
+dist-pages/
+*.apk
+
+# Carpetas fuente originales (los libros y fotos optimizadas ya están dentro de js/ y assets/)
+Libros de Harry Potter/
+Alejandra y Yo/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+desktop.ini

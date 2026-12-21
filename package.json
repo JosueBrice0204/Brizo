@@ -1,0 +1,23 @@
+{
+  "name": "notes-ale",
+  "version": "1.0.0",
+  "description": "Notes Ale — Diario mágico personal, recordatorios, tareas, galería, Harry Potter y Biblia RVR 1960.",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.js",
+    "android:sync": "npm run prepare:www && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.0",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1",
+    "@capgo/capacitor-updater": "lts-v6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

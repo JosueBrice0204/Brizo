@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Descargar Notes Ale — App para Teléfono</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#c2185b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Quicksand', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 15%, #591843 0%, #270e2e 55%, #14071a 100%);
+      color: #fff5fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .dl-card {
+      max-width: 520px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(56, 22, 62, 0.96), rgba(74, 24, 62, 0.92));
+      border: 2px solid rgba(244, 143, 177, 0.48);
+      border-radius: 26px;
+      padding: 30px 26px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(10, 2, 14, 0.65);
+    }
+    .dl-icon {
+      width: 104px;
+      height: 104px;
+      border-radius: 24px;
+      border: 2.5px solid #ffadd0;
+      margin: 0 auto 16px;
+      box-shadow: 0 10px 26px rgba(236, 64, 122, 0.4);
+      display: block;
+    }
+    h1 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #f48fb1;
+      font-size: 1.85rem;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: #e2bfd2;
+      font-size: 0.96rem;
+      line-height: 1.45;
+      margin-bottom: 22px;
+    }
+    .btn-apk {
+      display: block;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f06292, #c2185b);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(236, 64, 122, 0.42);
+      margin-bottom: 12px;
+    }
+    .btn-web {
+      display: block;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(244, 143, 177, 0.16);
+      color: #ffb6d0;
+      font-weight: 700;
+      font-size: 0.96rem;
+      text-decoration: none;
+      border: 1.5px solid rgba(244, 143, 177, 0.45);
+      margin-bottom: 18px;
+    }
+    .status-box {
+      background: rgba(20, 10, 30, 0.55);
+      border: 1px solid rgba(244, 143, 177, 0.3);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: left;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #f5d9e7;
+    }
+    .status-box strong { color: #ffadd0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="dl-card">
+    <img src="assets/icons/icon-192.png" alt="Icono Notes Ale" class="dl-icon" />
+    <h1>Notes Ale</h1>
+    <p class="subtitle">
+      Tu diario mágico personal, calendario, tareas, galería de momentos, libros de Harry Potter y Biblia Reina-Valera 1960 completa offline.
+    </p>
+
+    <a id="apk-download-btn" href="notes-ale.apk" download="notes-ale.apk" class="btn-apk">
+      📲 Descargar App Android (.apk)
+    </a>
+
+    <a href="index.html" class="btn-web">
+      ✨ Abrir Notes Ale ahora en el navegador
+    </a>
+
+    <div id="apk-status" class="status-box">
+      <p><strong>💡 Cómo instalar en tu teléfono:</strong></p>
+      <p style="margin-top:6px;">
+        1. <strong>En Android (APK):</strong> toca <em>“Descargar App Android (.apk)”</em>, abre el archivo descargado y permite instalar desde tu navegador.<br/>
+        2. <strong>Modo Rápido (Android o iPhone):</strong> toca <em>“Abrir Notes Ale ahora”</em> y en el menú de tu navegador selecciona <strong>“Agregar a pantalla de inicio / Instalar aplicación”</strong>.
+      </p>
+      <p id="apk-pending-note" class="hidden" style="margin-top:8px; color:#ffd54f;">
+        ⚠️ Aún no se ha generado <code>notes-ale.apk</code> en esta carpeta local. Cuando subas este proyecto a GitHub, el flujo automático de GitHub Actions compilará el <code>.apk</code> y lo dejará disponible aquí y en Releases.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      if (!location.hostname.endsWith('github.io')) {
+        document.getElementById('apk-pending-note').classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch('notes-ale.apk', { method: 'HEAD' });
+        if (!res.ok) {
+          document.getElementById('apk-pending-note').classList.remove('hidden');
+        }
+      } catch (_) {
+        document.getElementById('apk-pending-note').classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
