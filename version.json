@@ -1,6 +1,4 @@
 {
-  "version": "2.0.2",
-  "buildDate": "2026-12-19",
-  "bundleUrl": "https://josuebrice0204.github.io/Notes-Ale---Diario-M-gico-Y-Biblia/bundle.zip",
-  "notes": "Botón de Exportar e Importar Respaldo, música en segundo plano y notificación diaria de la Biblia a las 8:00 a.m."
+  "version": "3.4.0",
+  "notes": "Selector de uno, varios o todos los días de la semana al crear bloques horarios de estudio."
 }
